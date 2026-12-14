@@ -4,7 +4,13 @@ import { accountsFor, findAccount } from './accounts'
 
 describe('accountsFor', () => {
   it('mode f2 hanya menawarkan karyawan dari API Kelompok 2 beserta penyetuju', () => {
-    expect(accountsFor('f2').map((a) => a.name)).toEqual(['Sandy Walsh', 'Sandy Walsh', 'Rina Maharani', 'Bima Saputra', 'Maya Lestari'])
+    expect(accountsFor('f2').map((a) => a.name)).toEqual(['Sandy Walsh', 'Rina Maharani', 'Bima Saputra', 'Maya Lestari'])
+  })
+
+  it('hanya menawarkan Sandy ...7a01 (F-2 253fd46); ...7a90 kini milik Yuril di F-2', () => {
+    const ids = accountsFor('f2').map((a) => a.employeeId)
+    expect(ids).toContain('01929b4a-5f10-7a22-9d44-3c8f1b2e7a01')
+    expect(ids).not.toContain('01929b4a-5f10-7a22-9d44-3c8f1b2e7a90')
   })
 
   it('mode seed tidak menawarkan karyawan Kelompok 2', () => {

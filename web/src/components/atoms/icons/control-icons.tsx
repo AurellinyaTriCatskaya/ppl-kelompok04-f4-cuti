@@ -25,6 +25,14 @@ export function IconClose({ size = 16, ...props }: IconProps) {
   )
 }
 
+export function IconMenu({ size = 16, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} {...strokeProps} {...props}>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  )
+}
+
 export function IconCheck({ size = 16, ...props }: IconProps) {
   return (
     <svg width={size} height={size} {...strokeProps} {...props}>

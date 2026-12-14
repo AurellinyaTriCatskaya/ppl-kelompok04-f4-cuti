@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-export type Anchor = { left: number; top: number; width: number }
+// top: panel dibuka ke bawah pemicu; bottom: jarak dari tepi bawah layar, panel dibuka ke atas pemicu.
+export type Anchor = { left: number; width: number } & ({ top: number } | { bottom: number })
 
 type PopoverProps = {
   anchor: Anchor
@@ -15,6 +16,7 @@ type PopoverProps = {
 /** Panel melayang di bawah pemicunya; tertutup oleh klik di luar, Esc, atau gulir halaman. */
 export function Popover({ anchor, onClose, children }: PopoverProps) {
   const panel = useRef<HTMLDivElement>(null)
+  const { width, ...position } = anchor
 
   useEffect(() => {
     function onPointer(e: MouseEvent) {
@@ -38,7 +40,7 @@ export function Popover({ anchor, onClose, children }: PopoverProps) {
   return createPortal(
     <div
       ref={panel}
-      style={{ left: anchor.left, top: anchor.top, minWidth: anchor.width }}
+      style={{ ...position, minWidth: width }}
       className="fixed z-40 max-h-72 overflow-auto rounded-lg border border-line bg-white py-1 shadow-popover"
     >
       {children}

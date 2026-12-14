@@ -6,7 +6,7 @@ import { DraftList } from './draft-list'
 import { DraftStatus } from './draft-status'
 import { LeaveFormFields } from './leave-form-fields'
 import { LEAVE_TYPE_RULES } from './leave-type-rules'
-import { RulesCard } from './rules-card'
+import { RulesCard, RulesDisclosure } from './rules-card'
 import { SubmitConfirmModal } from './submit-confirm-modal'
 import { useLeaveForm } from './use-leave-form'
 import { useLeaveFormActions } from './use-leave-form-actions'
@@ -45,11 +45,15 @@ export function LeaveFormView({ draftId }: { draftId: string | null }) {
         crumbs={[{ label: 'Cuti', to: '/cuti' }, { label: variant ? `Ajukan cuti · varian: ${variant}` : 'Ajukan cuti' }]}
         action={<DraftStatus mode={mode} onEdit={form.startEdit} />}
       />
-      <div className="grid gap-6 lg:grid-cols-12">
-        <section className="rounded-card border border-line bg-white p-6 shadow-card sm:p-8 lg:col-span-8">
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
+        <div className="lg:hidden">
+          <RulesDisclosure leaveType={values.leaveType} />
+        </div>
+        <section className="rounded-card border border-line bg-white p-5 shadow-card sm:p-8 lg:col-span-8">
           <form noValidate onSubmit={(e) => e.preventDefault()}>
             <LeaveFormFields form={form} locked={locked} />
-            <div className="mt-8 flex flex-wrap justify-end gap-3 border-t border-line-faint pt-5">
+            {/* Ponsel: tiga tombol sama lebar dalam satu baris (board Figma versi ponsel). */}
+            <div className="mt-8 grid grid-cols-3 gap-2 border-t border-line-faint pt-5 sm:flex sm:flex-wrap sm:justify-end sm:gap-3">
               <Button variant="tertiary" onClick={onCancel} disabled={actions.busy}>
                 Batal
               </Button>
@@ -67,15 +71,17 @@ export function LeaveFormView({ draftId }: { draftId: string | null }) {
                 disabled={mode === 'loading' || actions.pending === 'save'}
                 loading={actions.pending === 'submit'}
                 loadingLabel="Mengirim..."
-                className="px-7"
+                className="sm:px-7"
               >
                 Kirim
               </Button>
             </div>
           </form>
         </section>
-        <aside className="flex flex-col gap-6 lg:col-span-4">
-          <RulesCard leaveType={values.leaveType} />
+        <aside className="flex flex-col gap-4 sm:gap-6 lg:col-span-4">
+          <div className="hidden lg:block">
+            <RulesCard leaveType={values.leaveType} />
+          </div>
           <DraftList activeId={form.draft?.leaveRequestId ?? null} version={form.version} />
         </aside>
       </div>

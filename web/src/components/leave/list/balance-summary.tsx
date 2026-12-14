@@ -57,21 +57,14 @@ export function BalanceSummary({ balance: b, failure, year }: BalanceSummaryProp
   const pct = (n: number) => `${b.entitlementDays ? (n / b.entitlementDays) * 100 : 0}%`
   return (
     <Card className="mb-6 p-6">
-      <div className="mb-5 flex flex-wrap items-center gap-5 text-base">
-        <span>
-          <Dot className="bg-navy" />
-          Dapat diajukan: {b.availableDays} hari
-        </span>
-        <span>
-          <Dot className="bg-amber-500" />
-          Menunggu persetujuan: {b.pendingDays} hari
-        </span>
-        <button type="button" onClick={() => setHistory(true)} className="ml-auto text-xs text-ink underline underline-offset-2 hover:text-navy">
+      <div className="mb-5 flex justify-end">
+        <button type="button" onClick={() => setHistory(true)} className="text-xs text-ink underline underline-offset-2 hover:text-navy">
           Lihat riwayat saldo
         </button>
       </div>
-      <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
-        <p className="text-[28px] leading-none font-bold">
+      {/* Ponsel: angka sisa di baris sendiri, rincian dua kolom (board Figma versi ponsel). */}
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:flex sm:flex-wrap sm:items-end sm:gap-x-10">
+        <p className="col-span-2 text-[28px] leading-none font-bold">
           {b.remainingDays}
           <span className="ml-1.5 text-xs font-normal">hari tersisa</span>
         </p>
@@ -86,7 +79,7 @@ export function BalanceSummary({ balance: b, failure, year }: BalanceSummaryProp
         <span className="bg-amber-500" style={{ width: pct(b.pendingDays) }} />
       </div>
       <div className="flex flex-wrap justify-between gap-2 text-[11px] text-ink-muted">
-        <span>
+        <span className="hidden sm:inline">
           <Dot className="bg-navy" />
           Dapat diajukan: {b.availableDays} hari <Dot className="ml-3 bg-amber-500" />
           Menunggu persetujuan: {b.pendingDays} hari
