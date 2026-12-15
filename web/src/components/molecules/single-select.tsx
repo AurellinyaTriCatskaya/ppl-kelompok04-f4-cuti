@@ -9,6 +9,7 @@ type SingleSelectProps = {
   onChange: (value: string) => void
   ariaLabel: string
   size?: 'md' | 'sm'
+  className?: string
 }
 
 const TRIGGER = {
@@ -17,7 +18,7 @@ const TRIGGER = {
 }
 
 /** Pemilih satu nilai pengganti select bawaan; daftar pilihannya digambar sendiri lewat Popover. */
-export function SingleSelect({ options, value, onChange, ariaLabel, size = 'md' }: SingleSelectProps) {
+export function SingleSelect({ options, value, onChange, ariaLabel, size = 'md', className = '' }: SingleSelectProps) {
   const [anchor, setAnchor] = useState<Anchor | null>(null)
   const listId = useId()
   const close = useCallback(() => setAnchor(null), [])
@@ -26,7 +27,13 @@ export function SingleSelect({ options, value, onChange, ariaLabel, size = 'md' 
   function toggle(e: MouseEvent<HTMLButtonElement>) {
     if (anchor) return close()
     const box = e.currentTarget.getBoundingClientRect()
-    setAnchor({ left: box.left, top: box.bottom + 4, width: box.width })
+    // Pemicu dekat tepi bawah (mis. pilihan akun di laci menu ponsel): daftar dibuka ke atas agar tidak keluar layar.
+    const roomBelow = window.innerHeight - box.bottom
+    setAnchor(
+      roomBelow < 300 && box.top > roomBelow
+        ? { left: box.left, bottom: window.innerHeight - box.top + 4, width: box.width }
+        : { left: box.left, top: box.bottom + 4, width: box.width },
+    )
   }
 
   function pick(next: string) {
@@ -43,7 +50,7 @@ export function SingleSelect({ options, value, onChange, ariaLabel, size = 'md' 
         aria-expanded={Boolean(anchor)}
         aria-controls={anchor ? listId : undefined}
         onClick={toggle}
-        className={`inline-flex items-center justify-between gap-2 rounded-lg border border-line-strong bg-white text-ink hover:bg-field ${TRIGGER[size]}`}
+        className={`inline-flex items-center justify-between gap-2 rounded-lg border border-line-strong bg-white text-ink hover:bg-field ${TRIGGER[size]} ${className}`}
       >
         <span className="truncate">{current?.label ?? '-'}</span>
         <IconChevronDown className="shrink-0 text-ink-muted" />

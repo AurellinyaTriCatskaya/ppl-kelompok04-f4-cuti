@@ -15,9 +15,9 @@ type RequestFiltersProps = {
 export function RequestFilters({ years, year, status, onYear, onStatus }: RequestFiltersProps) {
   const yearOptions = years.map((y) => ({ value: String(y), label: `Tahun ${y}` }))
   return (
-    <div className="flex gap-2">
-      <SingleSelect ariaLabel="Tahun" options={yearOptions} value={year} onChange={onYear} />
-      <SingleSelect ariaLabel="Status" options={STATUS_OPTIONS} value={status} onChange={onStatus} />
+    <div className="grid grid-cols-2 gap-2 sm:flex">
+      <SingleSelect ariaLabel="Tahun" options={yearOptions} value={year} onChange={onYear} className="w-full sm:w-auto" />
+      <SingleSelect ariaLabel="Status" options={STATUS_OPTIONS} value={status} onChange={onStatus} className="w-full sm:w-auto" />
     </div>
   )
 }

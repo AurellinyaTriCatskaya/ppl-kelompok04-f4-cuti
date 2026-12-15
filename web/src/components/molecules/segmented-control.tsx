@@ -26,7 +26,7 @@ export function SegmentedControl({ options, value, onChange, labelledBy, disable
     <div
       role="radiogroup"
       aria-labelledby={labelledBy}
-      className={`grid grid-cols-2 overflow-hidden rounded-lg border bg-white sm:grid-cols-4 ${error ? 'border-danger' : 'border-line-strong'}`}
+      className={`grid grid-cols-2 overflow-hidden rounded-lg border bg-white lg:grid-cols-4 ${error ? 'border-danger' : 'border-line-strong'}`}
     >
       {options.map((option, i) => {
         const active = option.value === value
@@ -43,7 +43,7 @@ export function SegmentedControl({ options, value, onChange, labelledBy, disable
             disabled={disabled}
             onClick={() => onChange(option.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
-            className={`border-line-strong px-3 py-2.5 text-[13px] font-medium not-first:border-l max-sm:nth-3:border-l-0 max-sm:nth-[n+3]:border-t ${
+            className={`border-line-strong px-3 py-2.5 text-[13px] font-medium not-first:border-l max-lg:nth-3:border-l-0 max-lg:nth-[n+3]:border-t ${
               active ? 'bg-navy text-white' : 'text-ink-soft hover:enabled:bg-field disabled:text-ink-faint'
             }`}
           >

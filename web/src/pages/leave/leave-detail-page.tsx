@@ -24,7 +24,14 @@ export default function LeaveDetailPage() {
       <PageHeading
         title="Detail pengajuan cuti"
         crumbs={[{ label: 'Cuti', to: '/cuti' }, { label: 'Detail pengajuan' }]}
-        action={r && <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge>}
+        action={
+          r && (
+            // self-start: di ponsel judul bertumpuk, label status tetap selebar teksnya.
+            <span className="self-start">
+              <Badge tone={STATUS_TONE[r.status]}>{STATUS_LABEL[r.status]}</Badge>
+            </span>
+          )
+        }
       />
       {denied && <AccessDenied />}
       {request.error && !denied ? (

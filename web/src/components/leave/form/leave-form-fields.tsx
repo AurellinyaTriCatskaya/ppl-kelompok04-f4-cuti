@@ -49,7 +49,7 @@ export function LeaveFormFields({ form, locked }: { form: LeaveForm; locked: boo
         <FieldError id="leaveType-error" message={errors.leaveType} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <div>
           <FieldLabel htmlFor="start-date" required>
             Tanggal mulai
