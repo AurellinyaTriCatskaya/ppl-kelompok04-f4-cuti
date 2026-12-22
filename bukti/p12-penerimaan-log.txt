@@ -1,0 +1,349 @@
+UJI PENERIMAAN INTERNAL MINGGU 12 F-4: PENGAJUAN DAN PERSETUJUAN CUTI
+F-4: repo ComradeChandra/ppl-kelompok04-f4-cuti SHA 26418e4 (layanan 1.3.1, OpenAPI 1.3.0), SQLite sementara mulai dari seed
+F-2: http://localhost:8080 API-K02-17 (repo derrwnd/PPL-F-2 commit 7e35e3d, PostgreSQL lokal) — API NYATA
+F-1: http://localhost:4100 POST /auth/login (repo Izra29/PPL_F1 commit 4b7c6eb), akun layanan F-4: svc.f4 — API NYATA
+Masih mock: akun pengguna web (token uji seed, AUTH_SOURCE=seed), tanggal masuk kerja (seed), kalender libur (seed),
+pemanggil F-5 (token-uji-f5), attachmentId (API-K04-06 belum dibuat). Semua data fiktif.
+Tanggal demo 2026-11-09 (Senin, Asia/Jakarta). Dijalankan 2026-12-19T13:47:23.601Z, Node v25.2.1, win32
+========================================================================================
+
+A. LINGKUNGAN DAN DATA AWAL
+
+[A-01] (REQ-08) Kesehatan layanan: referensi karyawan dari F-2 dengan autentikasi F-1
+    GET /health   token: -   X-Request-Id: p12-a-01
+    → HTTP 200 (sesuai harapan)
+    {"status":"ok","service":"f4-cuti","version":"1.3.1","today":"2026-11-09","employeeSource":"f2","employeeAuth":"f1","authSource":"seed","storage":"memory","auditFailureSimulation":false}
+
+[A-02] (REQ-08) PERIKSA: employeeSource = f2 dan employeeAuth = f1 → SESUAI
+    nilai aktual: {"employeeSource":"f2","employeeAuth":"f1"}
+
+[A-03] (REQ-02) Saldo awal Sandy 2026
+    GET /api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01?year=2026   token: token-uji-ka***   X-Request-Id: p12-a-03
+    → HTTP 200 (sesuai harapan)
+    {"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","year":2026,"eligible":true,"eligibleFrom":"2025-01-15","entitlementDays":12,"usedDays":0,"remainingDays":12,"pendingDays":0,"availableDays":12,"expiresOn":"2026-12-31"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[A-04] (REQ-02) PERIKSA: Saldo awal 12 hari, belum ada yang terpakai → SESUAI
+    nilai aktual: {"remainingDays":12,"usedDays":0}
+
+B. KELAYAKAN DAN STATUS KERJA DARI F-2 (PBI-F4-01)
+
+[B-01] (REQ-01) Rina (F-2: Kontrak) mengajukan cuti tahunan: ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-b-01
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","reason":"Uji penerimaan minggu 12"}
+    → HTTP 403 (sesuai harapan)
+    {"code":"FORBIDDEN","message":"Status kerja \"Kontrak\" dari referensi karyawan belum diatur untuk pengajuan cuti."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01a1598a-6356-7933-8239-589944b35d30 -> 200 (token service)
+
+[B-02] (REQ-01) Bagus (F-2: Tenaga Ahli) mengajukan cuti tahunan: ditolak (Q-02)
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-b-02
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","reason":"Uji penerimaan minggu 12"}
+    → HTTP 403 (sesuai harapan)
+    {"code":"FORBIDDEN","message":"Tenaga ahli tidak dapat mengajukan cuti melalui sistem."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01a1598a-7777-7933-8239-589944b35d31 -> 200 (token service)
+
+[B-03] (REQ-01) Fajar (F-2: Mitra) mengajukan cuti tahunan: ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-b-03
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","reason":"Uji penerimaan minggu 12"}
+    → HTTP 403 (sesuai harapan)
+    {"code":"FORBIDDEN","message":"Akun tidak terhubung ke karyawan aktif."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01a1598a-9999-7933-8239-589944b35d33 -> 200 (token service)
+
+C. FORMULIR DAN ATURAN CUTI TAHUNAN (PBI-F4-03)
+
+[C-01] (REQ-03) Tanggal mulai kurang dari H-7 hari kerja (12 Nov): ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-c-01
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-12","endDate":"2026-11-12","reason":"Uji penerimaan minggu 12"}
+    → HTTP 422 (sesuai harapan)
+    {"code":"DEADLINE_H7","message":"Cuti tahunan diajukan paling lambat 7 hari kerja sebelum tanggal mulai."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[C-02] (REQ-03) Tanggal akhir sebelum tanggal mulai: ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-c-02
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-24","endDate":"2026-11-23","reason":"Uji penerimaan minggu 12"}
+    → HTTP 400 (sesuai harapan)
+    {"code":"VALIDATION_ERROR","message":"Tanggal akhir tidak boleh sebelum tanggal mulai. Perbaiki tanggal akhir."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[C-03] (REQ-03) Sandy mengirim cuti tahunan 23-24 Nov (alur utama)
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-c-03
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","reason":"Uji penerimaan minggu 12"}
+    → HTTP 201 (sesuai harapan)
+    {"leaveRequestId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","workingDays":2,"status":"PENDING_COO","createdAt":"2026-11-09T02:00:00Z"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[C-04] (REQ-03) PERIKSA: Status setelah dikirim: PENDING_COO, 2 hari kerja, nama dari F-2 → SESUAI
+    nilai aktual: {"status":"PENDING_COO","workingDays":2}
+
+[C-05] (REQ-03) Tanggal bertumpuk dengan pengajuan aktif (24-25 Nov): ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-c-05
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-24","endDate":"2026-11-25","reason":"Uji penerimaan minggu 12"}
+    → HTTP 409 (sesuai harapan)
+    {"code":"DATE_OVERLAP","message":"Tanggal cuti bertumpuk dengan pengajuan lain milik Anda (termasuk draf). Pilih tanggal lain atau ubah pengajuan yang sudah ada."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[C-06] (REQ-03) Melebihi saldo dapat diajukan (30 Nov-18 Des, 15 hari kerja): ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-c-06
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-30","endDate":"2026-12-18","reason":"Uji penerimaan minggu 12"}
+    → HTTP 422 (sesuai harapan)
+    {"code":"INSUFFICIENT_BALANCE","message":"Saldo dapat diajukan 10 hari, pengajuan 15 hari kerja."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[C-07] (REQ-03) Simpan draf 1-2 Des
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-c-07
+    body: {"leaveType":"ANNUAL","startDate":"2026-12-01","endDate":"2026-12-02","reason":"Uji penerimaan minggu 12","submit":false}
+    → HTTP 201 (sesuai harapan)
+    {"leaveRequestId":"01a1be08-c058-7f10-86c1-e4bcd2a7e62c","employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","leaveType":"ANNUAL","startDate":"2026-12-01","endDate":"2026-12-02","workingDays":2,"status":"DRAFT","createdAt":"2026-11-09T02:00:06Z"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[C-08] (REQ-03) PERIKSA: Draf tersimpan dengan status DRAFT → SESUAI
+    nilai aktual: "DRAFT"
+
+[C-09] (REQ-03) Kirim draf
+    POST /api/v1/leave-requests/01a1be08-c058-7f10-86c1-e4bcd2a7e62c/submit   token: token-uji-ka***   X-Request-Id: p12-c-09
+    → HTTP 200 (sesuai harapan)
+    {"leaveRequestId":"01a1be08-c058-7f10-86c1-e4bcd2a7e62c","employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","leaveType":"ANNUAL","startDate":"2026-12-01","endDate":"2026-12-02","workingDays":2,"status":"PENDING_COO","createdAt":"2026-11-09T02:00:06Z"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[C-10] (REQ-03) PERIKSA: Draf yang dikirim menjadi PENDING_COO → SESUAI
+    nilai aktual: "PENDING_COO"
+
+D. PERSETUJUAN BERTAHAP COO LALU CEO (PBI-F4-05)
+
+[D-01] (REQ-05) Sandy (karyawan) mencoba menyetujui pengajuannya: ditolak
+    POST /api/v1/leave-requests/01a1be08-a8e8-7aa6-ad71-672c4693421f/decisions   token: token-uji-ka***   X-Request-Id: p12-d-01
+    body: {"decision":"APPROVE"}
+    → HTTP 403 (sesuai harapan)
+    {"code":"FORBIDDEN","message":"Anda tidak memiliki akses ke data ini."}
+
+[D-02] (REQ-05) COO menyetujui
+    POST /api/v1/leave-requests/01a1be08-a8e8-7aa6-ad71-672c4693421f/decisions   token: token-uji-co***   X-Request-Id: p12-d-02
+    body: {"decision":"APPROVE"}
+    → HTTP 200 (sesuai harapan)
+    {"leaveRequestId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","status":"PENDING_CEO","stage":"COO","decidedBy":"0192f1a3-2b4c-7d50-9e6f-0a1b2c3d4e5f","decidedAt":"2026-11-09T02:00:15Z","reason":null}
+
+[D-03] (REQ-05) PERIKSA: Status menjadi PENDING_CEO → SESUAI
+    nilai aktual: "PENDING_CEO"
+
+[D-04] (REQ-05) CEO menyetujui
+    POST /api/v1/leave-requests/01a1be08-a8e8-7aa6-ad71-672c4693421f/decisions   token: token-uji-ce***   X-Request-Id: p12-d-04
+    body: {"decision":"APPROVE"}
+    → HTTP 200 (sesuai harapan)
+    {"leaveRequestId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","status":"APPROVED","stage":"CEO","decidedBy":"0192f1a3-3c5d-7e61-8f7a-1b2c3d4e5f6a","decidedAt":"2026-11-09T02:00:21Z","reason":null}
+
+[D-05] (REQ-05) PERIKSA: Status akhir APPROVED setelah dua persetujuan sah → SESUAI
+    nilai aktual: "APPROVED"
+
+[D-06] (REQ-05) COO menolak draf yang dikirim tanpa alasan: ditolak
+    POST /api/v1/leave-requests/01a1be08-c058-7f10-86c1-e4bcd2a7e62c/decisions   token: token-uji-co***   X-Request-Id: p12-d-06
+    body: {"decision":"REJECT"}
+    → HTTP 422 (sesuai harapan)
+    {"code":"REASON_REQUIRED","message":"Alasan penolakan wajib diisi."}
+
+[D-07] (REQ-05) COO menolak dengan alasan
+    POST /api/v1/leave-requests/01a1be08-c058-7f10-86c1-e4bcd2a7e62c/decisions   token: token-uji-co***   X-Request-Id: p12-d-07
+    body: {"decision":"REJECT","reason":"Bentrok jadwal proyek"}
+    → HTTP 200 (sesuai harapan)
+    {"leaveRequestId":"01a1be08-c058-7f10-86c1-e4bcd2a7e62c","status":"REJECTED","stage":"COO","decidedBy":"0192f1a3-2b4c-7d50-9e6f-0a1b2c3d4e5f","decidedAt":"2026-11-09T02:00:29Z","reason":"Bentrok jadwal proyek"}
+
+[D-08] (REQ-05) PERIKSA: Status REJECTED dan alasan tersimpan → SESUAI
+    nilai aktual: "REJECTED"
+
+E. SALDO DAN RIWAYAT (PBI-F4-02)
+
+[E-01] (REQ-02) Saldo Sandy setelah disetujui CEO
+    GET /api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01?year=2026   token: token-uji-ka***   X-Request-Id: p12-e-01
+    → HTTP 200 (sesuai harapan)
+    {"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","year":2026,"eligible":true,"eligibleFrom":"2025-01-15","entitlementDays":12,"usedDays":2,"remainingDays":10,"pendingDays":0,"availableDays":10,"expiresOn":"2026-12-31"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[E-02] (REQ-02) PERIKSA: Saldo 12 → 10; penolakan tidak memotong saldo → SESUAI
+    nilai aktual: {"remainingDays":10,"usedDays":2}
+
+[E-03] (REQ-02) Riwayat saldo 2026
+    GET /api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01/ledger?year=2026   token: token-uji-ka***   X-Request-Id: p12-e-03
+    → HTTP 200 (sesuai harapan)
+    {"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","year":2026,"items":[{"entryId":"01a1be08-fed8-74e6-9185-73975d076227","entryType":"USAGE","changeDays":-2,"leaveRequestId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","reason":null,"actorUserId":"0192f1a3-3c5d-7e61-8f7a-1b2c3d4e5f6a","createdAt":"2026-11-09T02:00:24Z"}]}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[E-04] (REQ-02) PERIKSA: Ada entri USAGE -2 untuk pengajuan yang disetujui → SESUAI
+    nilai aktual: {"entryId":"01a1be08-fed8-74e6-9185-73975d076227","entryType":"USAGE","changeDays":-2,"leaveRequestId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","reason":null,"actorUserId":"0192f1a3-3c5d-7e61-8f7a-1b2c3d4e5f6a","createdAt":"2026-11-09T02:00:24Z"}
+
+F. JENIS CUTI KHUSUS (PBI-F4-04)
+
+[F-01] (REQ-04) Cuti sakit tanpa surat dokter: ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-f-01
+    body: {"leaveType":"SICK","startDate":"2026-11-10","endDate":"2026-11-10","reason":"Demam"}
+    → HTTP 422 (sesuai harapan)
+    {"code":"ATTACHMENT_REQUIRED","message":"Surat dokter wajib dilampirkan."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[F-02] (REQ-04) Cuti sakit dengan surat dokter (attachmentId fiktif)
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-f-02
+    body: {"leaveType":"SICK","startDate":"2026-11-10","endDate":"2026-11-10","reason":"Demam","attachmentIds":["01929b4a-0000-7000-8000-0000000000a1"]}
+    → HTTP 201 (sesuai harapan)
+    {"leaveRequestId":"01a1be09-31a0-798d-b69f-501ed5047b1d","employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","leaveType":"SICK","startDate":"2026-11-10","endDate":"2026-11-10","workingDays":1,"status":"PENDING_COO","createdAt":"2026-11-09T02:00:35Z"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[F-03] (REQ-04) PERIKSA: Cuti sakit masuk alur persetujuan (PENDING_COO) → SESUAI
+    nilai aktual: "PENDING_COO"
+
+[F-04] (REQ-04) Cuti haid 1 hari (16 Nov)
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-f-04
+    body: {"leaveType":"MENSTRUAL","startDate":"2026-11-16","endDate":"2026-11-16","reason":"Haid"}
+    → HTTP 201 (sesuai harapan)
+    {"leaveRequestId":"01a1be09-4910-764e-938b-f8ade1b2157a","employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","leaveType":"MENSTRUAL","startDate":"2026-11-16","endDate":"2026-11-16","workingDays":1,"status":"APPROVED","createdAt":"2026-11-09T02:00:41Z"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[F-05] (REQ-04) PERIKSA: Cuti haid langsung disetujui tanpa tahap COO/CEO (Q-08) → SESUAI
+    nilai aktual: "APPROVED"
+
+[F-06] (REQ-04) Cuti haid 2 hari lagi di bulan yang sama (total 3): ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-f-06
+    body: {"leaveType":"MENSTRUAL","startDate":"2026-11-17","endDate":"2026-11-18","reason":"Haid"}
+    → HTTP 422 (sesuai harapan)
+    {"code":"MENSTRUAL_LIMIT","message":"Cuti haid maksimal 2 hari per bulan."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[F-07] (REQ-04) Cuti hamil/melahirkan lebih dari 3 bulan: ditolak
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-f-07
+    body: {"leaveType":"MATERNITY","startDate":"2026-11-30","endDate":"2027-03-15","reason":"Melahirkan","attachmentIds":["01929b4a-0000-7000-8000-0000000000a1"]}
+    → HTTP 422 (sesuai harapan)
+    {"code":"MATERNITY_LIMIT","message":"Cuti hamil/melahirkan maksimal 3 bulan, sehingga tanggal akhir paling lambat 2027-02-27."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[F-08] (REQ-04) Saldo tahunan setelah cuti khusus
+    GET /api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01?year=2026   token: token-uji-ka***   X-Request-Id: p12-f-08
+    → HTTP 200 (sesuai harapan)
+    {"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","year":2026,"eligible":true,"eligibleFrom":"2025-01-15","entitlementDays":12,"usedDays":2,"remainingDays":10,"pendingDays":0,"availableDays":10,"expiresOn":"2026-12-31"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[F-09] (REQ-04) PERIKSA: Cuti khusus tidak memotong saldo tahunan (tetap 10) → SESUAI
+    nilai aktual: 10
+
+G. STATUS CUTI UNTUK PAYROLL F-5 (PBI-F4-07, API-K04-07)
+
+[G-01] (REQ-07) F-5 membaca status cuti Sandy November
+    GET /api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-11-30   token: token-uji-f5***   X-Request-Id: p12-g-01
+    → HTTP 200 (sesuai harapan)
+    {"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","items":[{"leaveRequestId":"01a1be09-4910-764e-938b-f8ade1b2157a","leaveType":"MENSTRUAL","startDate":"2026-11-16","endDate":"2026-11-16","workingDays":1,"workingDaysInRange":1,"status":"APPROVED","paid":true,"approvedAt":"2026-11-09T02:00:41Z"},{"leaveRequestId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","workingDays":2,"workingDaysInRange":2,"status":"APPROVED","paid":true,"approvedAt":"2026-11-09T02:00:21Z"}]}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[G-02] (REQ-07) PERIKSA: Hanya APPROVED final yang dikirim: cuti tahunan 2 hari + haid 1 hari; sakit (PENDING) dan ditolak tidak ikut → SESUAI
+    nilai aktual: [{"leaveType":"MENSTRUAL","status":"APPROVED","workingDaysInRange":1,"paid":true},{"leaveType":"ANNUAL","status":"APPROVED","workingDaysInRange":2,"paid":true}]
+
+[G-03] (REQ-07) Periode tanpa cuti (Oktober): hasil kosong
+    GET /api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-10-01&to=2026-10-31   token: token-uji-f5***   X-Request-Id: p12-g-03
+    → HTTP 200 (sesuai harapan)
+    {"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","items":[]}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[G-04] (REQ-07) PERIKSA: items kosong → SESUAI
+    nilai aktual: []
+
+[G-05] (REQ-07) Rentang lebih dari 31 hari: ditolak
+    GET /api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-12-31   token: token-uji-f5***   X-Request-Id: p12-g-05
+    → HTTP 400 (sesuai harapan)
+    {"code":"RANGE_TOO_LONG","message":"Rentang tanggal maksimal 31 hari, termasuk tanggal awal dan akhir."}
+
+[G-06] (REQ-07) UUID tidak terdaftar di F-2: tidak ditemukan
+    GET /api/v1/leave-status?employeeId=01929b4a-0000-7000-8000-000000000000&from=2026-11-01&to=2026-11-30   token: token-uji-f5***   X-Request-Id: p12-g-06
+    → HTTP 404 (sesuai harapan)
+    {"code":"EMPLOYEE_NOT_FOUND","message":"Karyawan tidak ditemukan di referensi karyawan."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-0000-7000-8000-000000000000 -> 404 (token service)
+
+H. KONTROL AKSES
+
+[H-01] (REQ-06) Tanpa token membaca status cuti: ditolak
+    GET /api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-11-30   token: -   X-Request-Id: p12-h-01
+    → HTTP 401 (sesuai harapan)
+    {"code":"UNAUTHORIZED","message":"Sesi berakhir, silakan login kembali."}
+
+[H-02] (REQ-06) Token karyawan membaca status cuti (khusus layanan F-3/F-5): ditolak
+    GET /api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-11-30   token: token-uji-ka***   X-Request-Id: p12-h-02
+    → HTTP 403 (sesuai harapan)
+    {"code":"FORBIDDEN","message":"Anda tidak memiliki akses ke data ini."}
+
+[H-03] (REQ-06) Rina membatalkan pengajuan milik Sandy: ditolak
+    POST /api/v1/leave-requests/01a1be09-31a0-798d-b69f-501ed5047b1d/cancel   token: token-uji-ka***   X-Request-Id: p12-h-03
+    → HTTP 403 (sesuai harapan)
+    {"code":"FORBIDDEN","message":"Anda tidak memiliki akses ke data ini."}
+
+[H-04] (REQ-06) Karyawan membaca jejak audit (khusus HR/COO/CEO): ditolak
+    GET /api/v1/audit-events?objectId=01a1be08-a8e8-7aa6-ad71-672c4693421f   token: token-uji-ka***   X-Request-Id: p12-h-04
+    → HTTP 403 (sesuai harapan)
+    {"code":"FORBIDDEN","message":"Jejak audit hanya dapat dibuka oleh HR, COO, dan CEO."}
+
+[H-05] (REQ-09) HR membaca jejak audit pengajuan 23-24 Nov
+    GET /api/v1/audit-events?objectId=01a1be08-a8e8-7aa6-ad71-672c4693421f   token: token-uji-hr***   X-Request-Id: p12-h-05
+    → HTTP 200 (sesuai harapan)
+    {"items":[{"eventId":"01a1be09-06a8-7988-abde-75cda98bc696","occurredAt":"2026-11-09T02:00:26Z","actorUserId":"0192f1a3-3c5d-7e61-8f7a-1b2c3d4e5f6a","actorRole":"CEO","action":"LEAVE_APPROVED_CEO","objectType":"LEAVE_REQUEST","objectId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","before":{"status":"PENDING_CEO","leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","workingDays":2,"remainingDays":12,"usedDays":0},"after":{"status":"APPROVED","leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","workingDays":2,"remainingDays":10,"usedDays":2,"approvalId":"01a1be08-faf0-7019-847d-bf46db975473","ledgerEntryId":"01a1be08-fed8-74e6-9185-73975d076227"},"result":"SUCCESS","reason":null,"requestId":"p12-d-04","serviceVersion":"1.3.1"},{"eventId":"01a1be08-e768-7a66-b963-259223bf2f0b","occurredAt":"2026-11-09T02:00:18Z","actorUserId":"0192f1a3-2b4c-7d50-9e6f-0a1b2c3d4e5f","actorRole":"COO","action":"LEAVE_APPROVED_COO","objectType":"LEAVE_REQUEST","objectId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","before":{"status":"PENDING_COO","leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","workingDays":2,"remainingDays":12,"usedDays":0},"after":{"status":"PENDING_CEO","leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","workingDays":2,"remainingDays":12,"usedDays":0,"approvalId":"01a1be08-e380-7af2-ba0a-b5b8aa403958","ledgerEntryId":null},"result":"SUCCESS","reason":null,"requestId":"p12-d-02","serviceVersion":"1.3.1"},{"eventId":"01a1be08-b4a0-7807-8288-2db350f974de","occurredAt":"2026-11-09T02:00:05Z","actorUserId":"0192f1a8-e45f-7a6b-9c7d-8e9f0a1b2c42","actorRole":"EMPLOYEE","action":"LEAVE_SUBMITTED","objectType":"LEAVE_REQUEST","objectId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","before":null,"after":{"status":"PENDING_COO","leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","workingDays":2,"remainingDays":12,"usedDays":0,"ledgerEntryId":null},"result":"SUCCESS","reason":null,"requestId":"p12-c-03","serviceVersion":"1.3.1"}]}
+
+[H-06] (REQ-09) PERIKSA: Audit memuat pengajuan, persetujuan COO dan CEO → SESUAI
+    nilai aktual: ["LEAVE_APPROVED_CEO","LEAVE_APPROVED_COO","LEAVE_SUBMITTED"]
+
+I. PEMBATALAN DAN PERUBAHAN SUMBER
+
+[I-01] (REQ-05) Sandy membatalkan cuti sakit yang masih menunggu
+    POST /api/v1/leave-requests/01a1be09-31a0-798d-b69f-501ed5047b1d/cancel   token: token-uji-ka***   X-Request-Id: p12-i-01
+    → HTTP 200 (sesuai harapan)
+    {"leaveRequestId":"01a1be09-31a0-798d-b69f-501ed5047b1d","status":"CANCELLED","cancelledAt":"2026-11-09T02:00:47Z"}
+
+[I-02] (REQ-05) PERIKSA: Status CANCELLED → SESUAI
+    nilai aktual: "CANCELLED"
+
+[I-03] (REQ-05) Sandy membatalkan cuti tahunan yang sudah disetujui (sebelum tanggal mulai)
+    POST /api/v1/leave-requests/01a1be08-a8e8-7aa6-ad71-672c4693421f/cancel   token: token-uji-ka***   X-Request-Id: p12-i-03
+    → HTTP 200 (sesuai harapan)
+    {"leaveRequestId":"01a1be08-a8e8-7aa6-ad71-672c4693421f","status":"CANCELLED","cancelledAt":"2026-11-09T02:00:50Z"}
+
+[I-04] (REQ-02) Saldo setelah pembatalan
+    GET /api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01?year=2026   token: token-uji-ka***   X-Request-Id: p12-i-04
+    → HTTP 200 (sesuai harapan)
+    {"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","year":2026,"eligible":true,"eligibleFrom":"2025-01-15","entitlementDays":12,"usedDays":0,"remainingDays":12,"pendingDays":0,"availableDays":12,"expiresOn":"2026-12-31"}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[I-05] (REQ-02) PERIKSA: Saldo kembali 10 → 12 → SESUAI
+    nilai aktual: 12
+
+[I-06] (REQ-07) F-5 membaca ulang status November
+    GET /api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-11-30   token: token-uji-f5***   X-Request-Id: p12-i-06
+    → HTTP 200 (sesuai harapan)
+    {"employeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","items":[{"leaveRequestId":"01a1be09-4910-764e-938b-f8ade1b2157a","leaveType":"MENSTRUAL","startDate":"2026-11-16","endDate":"2026-11-16","workingDays":1,"workingDaysInRange":1,"status":"APPROVED","paid":true,"approvedAt":"2026-11-09T02:00:41Z"}]}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> 200 (token service)
+
+[I-07] (REQ-07) PERIKSA: Cuti tahunan yang dibatalkan tidak lagi dikirim ke payroll (tinggal cuti haid) → SESUAI
+    nilai aktual: ["MENSTRUAL"]
+
+J. TEMUAN TERBUKA (T11-10 sisi F-4)
+
+[J-01] (REQ-08) HR membuka saldo akun uji COO (EMP-005, bukan UUID dan tidak ada di F-2): harapan 404 tidak ditemukan
+    GET /api/v1/leave-balances/EMP-005?year=2026   token: token-uji-hr***   X-Request-Id: p12-j-01
+    → HTTP 503 (TIDAK SESUAI: diharapkan 404)
+    {"code":"REFERENCE_UNAVAILABLE","message":"Layanan referensi karyawan (Kelompok 2) sedang bermasalah. Coba lagi beberapa saat."}
+    Panggilan F-4 ke F-2: GET /api/v1/referensi/sdm/EMP-005 -> 400 (token service)
+
+K. KETERSEDIAAN F-2
+
+[K-01] (REQ-08) F-2 tidak terjangkau saat Sandy mengirim cuti: layanan menolak dengan 503
+    POST /api/v1/leave-requests   token: token-uji-ka***   X-Request-Id: p12-k-01
+    body: {"leaveType":"ANNUAL","startDate":"2026-11-23","endDate":"2026-11-24","reason":"Uji penerimaan minggu 12"}
+    → HTTP 503 (sesuai harapan)
+    {"code":"REFERENCE_UNAVAILABLE","message":"Layanan referensi karyawan (Kelompok 2) tidak dapat dihubungi. Coba lagi beberapa saat."}
+    Panggilan F-4 ke F-2: GET http://127.0.0.1:9/api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 -> - (gagal terhubung: TypeError; token service)
+
+[K-02] (REQ-08) PERIKSA: Tidak ada pengajuan tersimpan setelah 503 → SESUAI
+    nilai aktual: 0
+
+========================================================================================
+REQ-01: sesuai 3 | tidak sesuai 0
+REQ-02: sesuai 8 | tidak sesuai 0
+REQ-03: sesuai 10 | tidak sesuai 0
+REQ-04: sesuai 9 | tidak sesuai 0
+REQ-05: sesuai 11 | tidak sesuai 0
+REQ-06: sesuai 4 | tidak sesuai 0
+REQ-07: sesuai 8 | tidak sesuai 0
+REQ-08: sesuai 4 | tidak sesuai 1
+REQ-09: sesuai 2 | tidak sesuai 0
+RINGKASAN: 60 pemeriksaan, 59 sesuai, 1 tidak sesuai.
+A-01:OK  A-02:OK  A-03:OK  A-04:OK  B-01:OK  B-02:OK  B-03:OK  C-01:OK  C-02:OK  C-03:OK  C-04:OK  C-05:OK  C-06:OK  C-07:OK  C-08:OK  C-09:OK  C-10:OK  D-01:OK  D-02:OK  D-03:OK  D-04:OK  D-05:OK  D-06:OK  D-07:OK  D-08:OK  E-01:OK  E-02:OK  E-03:OK  E-04:OK  F-01:OK  F-02:OK  F-03:OK  F-04:OK  F-05:OK  F-06:OK  F-07:OK  F-08:OK  F-09:OK  G-01:OK  G-02:OK  G-03:OK  G-04:OK  G-05:OK  G-06:OK  H-01:OK  H-02:OK  H-03:OK  H-04:OK  H-05:OK  H-06:OK  I-01:OK  I-02:OK  I-03:OK  I-04:OK  I-05:OK  I-06:OK  I-07:OK  J-01:GAGAL  K-01:OK  K-02:OK
