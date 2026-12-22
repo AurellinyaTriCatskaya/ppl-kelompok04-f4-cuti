@@ -1,7 +1,6 @@
 import { useEffect, type MouseEvent } from 'react'
 import { IconClose } from '../components/atoms/icons'
 import { NavMenu } from '../components/navigation/nav-menu'
-import { AccountSwitcher } from './account-switcher'
 
 type AppNavProps = {
   open: boolean
@@ -18,8 +17,8 @@ function Brand() {
 }
 
 /**
- * Sidebar 256px di layar lebar. Di layar sempit (ponsel) menjadi laci yang dibuka tombol menu di bilah atas;
- * laci juga memuat pilihan akun uji karena bilah atas ponsel tidak cukup lebar.
+ * Sidebar 256px di layar lebar. Di layar sempit (ponsel) menjadi laci yang dibuka tombol menu di bilah atas.
+ * Ganti akun uji ada di menu profil (avatar) di bilah atas.
  */
 export function AppNav({ open, onClose }: AppNavProps) {
   useEffect(() => {
@@ -59,10 +58,6 @@ export function AppNav({ open, onClose }: AppNavProps) {
               </button>
             </div>
             <NavMenu />
-            <div className="mt-auto border-t border-line-faint px-6 py-5">
-              <p className="mb-2 text-xs text-ink-faint">Masuk sebagai (akun uji)</p>
-              <AccountSwitcher />
-            </div>
           </aside>
         </div>
       )}

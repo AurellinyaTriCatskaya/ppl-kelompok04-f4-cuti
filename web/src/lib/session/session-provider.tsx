@@ -49,12 +49,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [accounts],
   )
 
+  const signOut = useCallback(() => setExpired(true), [])
+
   const value = useMemo(
     () =>
       service && account
-        ? { account, accounts, today: service.today, employeeSource: service.source, expired, switchAccount }
+        ? { account, accounts, today: service.today, employeeSource: service.source, expired, switchAccount, signOut }
         : null,
-    [account, accounts, service, expired, switchAccount],
+    [account, accounts, service, expired, switchAccount, signOut],
   )
   if (!value) return null
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

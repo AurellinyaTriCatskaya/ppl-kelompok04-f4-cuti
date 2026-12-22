@@ -10,6 +10,9 @@ export const ErrorRoutes = (
     <Route path="/beranda" element={<WipPage />} />
     <Route path="/kehadiran" element={<WipPage />} />
     <Route path="/payroll" element={<WipPage />} />
+    {/* Menu profil: halaman profil dan pengaturan akun mengikuti layanan identitas Kelompok 1. */}
+    <Route path="/profil" element={<WipPage />} />
+    <Route path="/pengaturan" element={<WipPage />} />
     <Route path="/403" element={<ForbiddenPage />} />
   </>
 )

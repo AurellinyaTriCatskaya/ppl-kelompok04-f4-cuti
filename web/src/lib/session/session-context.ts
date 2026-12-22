@@ -11,6 +11,8 @@ export type Session = {
   // true setelah layanan membalas 401: halaman diganti layar "Sesi berakhir".
   expired: boolean
   switchAccount: (token: string) => void
+  // Menu "Keluar": menampilkan layar sesi berakhir sampai login Kelompok 1 dipakai di antarmuka.
+  signOut: () => void
 }
 
 export const SessionContext = createContext<Session | null>(null)

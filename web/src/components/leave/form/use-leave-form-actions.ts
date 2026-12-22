@@ -4,7 +4,7 @@ import { ApiError, errorCode, errorMessage, isConnectionError } from '../../../l
 import { createLeaveRequest, submitDraft, updateDraft } from '../../../lib/leave-api'
 import { useNotice } from '../../../lib/notice'
 import type { LeaveStatus } from '../../../types/leave'
-import { checkForm, errorsForApiError } from './form-check'
+import { checkForm, errorsForApiError, type LiveContext } from './form-check'
 import { changedFields, toCreatePayload } from './form-values'
 import type { LeaveForm } from './use-leave-form'
 
@@ -22,7 +22,7 @@ const draftSavedMessage = (days: number) => `Draf tersimpan (${days} hari kerja)
 export type PendingAction = 'save' | 'submit' | null
 
 /** Simpan draf, ubah draf, dan kirim. Penolakan per kolom tampil di bawah kolomnya; sisanya di pita pesan. */
-export function useLeaveFormActions(form: LeaveForm) {
+export function useLeaveFormActions(form: LeaveForm, live?: LiveContext) {
   const notify = useNotice()
   const navigate = useNavigate()
   const [pending, setPending] = useState<PendingAction>(null)
@@ -30,7 +30,8 @@ export function useLeaveFormActions(form: LeaveForm) {
   const idempotencyKey = useRef<string | null>(null)
 
   function validate() {
-    const errors = checkForm(form.values)
+    // Aturan langsung (H-7, tanggal terbalik, saldo) ikut mencegah Simpan draf/Kirim; layanan memeriksa ulang.
+    const errors = checkForm(form.values, live)
     if (errors) form.setErrors(errors)
     return !errors
   }
