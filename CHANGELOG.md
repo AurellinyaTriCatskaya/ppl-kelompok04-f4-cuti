@@ -3,6 +3,12 @@
 Kontrak: `openapi/openapi.yaml`. Versi 1.0.0 dibekukan untuk asesmen tengah semester; setiap perubahan
 setelah versi ini dicatat di berkas ini beserta alasan dan pihak yang menyetujui.
 
+## Belum dirilis, perbaikan TP12-01 (minggu 12)
+
+Tanpa perubahan kontrak API. Sejak F-2 5930c61, ID yang bukan UUID (misalnya akun uji `EMP-005`) dibalas F-2 dengan 400.
+F-4 sebelumnya menganggap 400 sebagai gangguan sehingga membalas 503 "sedang bermasalah" (temuan J-01). Kini 400 dari
+F-2 diperlakukan sama dengan 404 dan F-4 membalas 404 `EMPLOYEE_NOT_FOUND`. Uji: `test/f2-p10.test.js` (TP12-01).
+
 ## Belum dirilis, data uji bersama F-2 253fd46
 
 Tanpa perubahan kontrak API. F-2 253fd46 memindahkan Sandy Walsh ke employeeId `...7a01`; `...7a90` kini milik

@@ -33,6 +33,10 @@ async function fakeServices() {
     f2calls.push({ url: req.url, claims });
     if (!claims || !claims.accountId || !claims.roleCode) return send(401, { code: 401, message: 'Token tidak valid atau telah kadaluwarsa.' });
     const m = req.url.match(/^\/api\/v1\/referensi\/sdm\/([^/]+)$/);
+    // F-2 5930c61 (uuid.middleware.ts): ID yang bukan UUID ditolak 400 sebelum sampai ke database.
+    if (m && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(decodeURIComponent(m[1]))) {
+      return send(400, { code: 400, message: 'Format employeeId tidak valid. Gunakan UUID.' });
+    }
     const ref = m && REF[decodeURIComponent(m[1])];
     return ref ? send(200, ref) : send(404, { code: 404, message: 'Profil SDM tidak ditemukan.' });
   });
@@ -146,4 +150,17 @@ test('BUG-INT-02: JWT layanan diperbarui sekali bila ditolak; tanpa akun layanan
   assert.equal(r2.status, 503);
   const mine = await down.call('GET', '/api/v1/leave-requests?scope=mine', 'token-uji-karyawan-f2');
   assert.equal(mine.body.items.length, 0, 'pengajuan yang gagal tidak tersimpan');
+});
+
+test('TP12-01: ID bukan UUID dibalas 400 oleh F-2 → F-4 membalas 404 EMPLOYEE_NOT_FOUND, bukan 503', async (t) => {
+  const svc = await fakeServices();
+  const s = await startServer('2026-11-03', f2Options(svc));
+  t.after(async () => { await s.close(); await svc.close(); });
+  // Akun uji COO (EMP-005) tidak terdaftar di F-2; sebelum perbaikan halaman Cuti COO menampilkan "sedang bermasalah".
+  const coo = await s.call('GET', '/api/v1/leave-balances/EMP-005?year=2026', 'token-uji-coo');
+  assert.equal(coo.status, 404, JSON.stringify(coo.body));
+  assert.equal(coo.body.code, 'EMPLOYEE_NOT_FOUND');
+  // UUID yang tidak terdaftar tetap 404 seperti sebelumnya.
+  const asing = await s.call('GET', '/api/v1/leave-balances/01929b4a-0000-7000-8000-000000000000?year=2026', 'token-uji-coo');
+  assert.equal(asing.status, 404, JSON.stringify(asing.body));
 });
