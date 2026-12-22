@@ -8,6 +8,8 @@ import { LEAVE_TYPE_RULES } from './leave-type-rules'
 type DaysFieldProps = {
   values: FormValues
   draft: LeaveDetail | null
+  // Saldo tahunan yang dapat diajukan; bila diketahui, keterangan di bawah kolom menyebut batasnya (board Figma).
+  availableDays?: number | null
 }
 
 // Draf tersimpan memakai angka dari layanan; tanggal yang belum disimpan memakai perkiraan Senin–Jumat (±).
@@ -27,7 +29,11 @@ export function DaysField(props: DaysFieldProps) {
       <ReadOnlyField hint="Dihitung sistem" labelledBy="days-label">
         {daysText(props)}
       </ReadOnlyField>
-      <p className="mt-2 text-[11px] text-ink-muted">Tidak menghitung akhir pekan, libur, dan cuti bersama.</p>
+      <p className="mt-2 text-[11px] text-ink-muted">
+        {props.values.leaveType === 'ANNUAL' && props.availableDays != null
+          ? `Maksimal cuti yang dapat diajukan saat ini: ${props.availableDays} hari.`
+          : 'Tidak menghitung akhir pekan, libur, dan cuti bersama.'}
+      </p>
     </div>
   )
 }

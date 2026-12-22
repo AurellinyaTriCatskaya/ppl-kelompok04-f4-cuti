@@ -11,16 +11,26 @@ import type { LeaveType } from '../../../types/leave'
 import { AttachmentField } from './attachment-field'
 import { BalanceField } from './balance-field'
 import { DaysField } from './days-field'
-import { REASON_MAX, type FieldKey } from './form-check'
+import { REASON_MAX, type FieldErrors, type FieldKey } from './form-check'
 import { LEAVE_TYPE_RULES } from './leave-type-rules'
+import { availableOf, type AnnualBalance } from './use-annual-balance'
 import type { LeaveForm } from './use-leave-form'
 
 const TYPE_OPTIONS = LEAVE_TYPES.map((t) => ({ value: t, label: LEAVE_TYPE_LABEL[t] }))
 
+type LeaveFormFieldsProps = {
+  form: LeaveForm
+  locked: boolean
+  balance: AnnualBalance
+  // Hasil liveCheck: tampil begitu tanggal dipilih; pesan dari tombol atau layanan (form.errors) didahulukan.
+  live: FieldErrors
+}
+
 /** Isian formulir UI-K04-02. Terkunci saat draf tersimpan belum dibuka untuk diubah atau saat mengirim. */
-export function LeaveFormFields({ form, locked }: { form: LeaveForm; locked: boolean }) {
+export function LeaveFormFields({ form, locked, balance, live }: LeaveFormFieldsProps) {
   const { account } = useSession()
-  const { values, update, errors, draft } = form
+  const { values, update, draft } = form
+  const errors: FieldErrors = { ...live, ...form.errors }
   const has = (field: FieldKey) => field in errors
   const describedBy = (field: FieldKey) => (errors[field] ? `${field}-error` : undefined)
   const attachmentLabel = LEAVE_TYPE_RULES[values.leaveType].attachmentLabel
@@ -67,9 +77,9 @@ export function LeaveFormFields({ form, locked }: { form: LeaveForm; locked: boo
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <DaysField values={values} draft={draft} />
+        <DaysField values={values} draft={draft} availableDays={availableOf(balance.data)} />
         <div>
-          <BalanceField leaveType={values.leaveType} startDate={values.startDate} error={has('balance')} />
+          <BalanceField leaveType={values.leaveType} balance={balance} error={has('balance')} />
           <FieldError id="balance-error" message={errors.balance} />
         </div>
       </div>

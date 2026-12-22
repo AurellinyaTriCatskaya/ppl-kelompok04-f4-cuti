@@ -1,8 +1,7 @@
 import { useLocation } from 'react-router'
 import { IconMenu } from '../components/atoms/icons'
 import { HEADER_TITLE } from '../components/navigation/menu-items'
-import { useSession } from '../lib/session'
-import { AccountSwitcher } from './account-switcher'
+import { ProfileMenu } from './profile-menu'
 
 type AppHeaderProps = {
   menuOpen: boolean
@@ -10,11 +9,10 @@ type AppHeaderProps = {
 }
 
 /**
- * Bilah atas 64px: nama menu aktif di kiri, nama dan peran pengguna di kanan.
- * Di ponsel ada tombol menu dan nama aplikasi; pilihan akun uji pindah ke laci menu.
+ * Bilah atas 64px: nama menu aktif di kiri, menu profil (avatar, nama, peran, ganti akun) di kanan.
+ * Di ponsel ada tombol menu dan nama aplikasi; menu profil hanya menampilkan avatar.
  */
 export function AppHeader({ menuOpen, onMenu }: AppHeaderProps) {
-  const { account } = useSession()
   const title = HEADER_TITLE[useLocation().pathname.split('/')[1]] ?? 'Cuti'
 
   return (
@@ -35,18 +33,7 @@ export function AppHeader({ menuOpen, onMenu }: AppHeaderProps) {
           <p className="truncate text-sm font-semibold text-ink md:font-normal md:text-ink-soft">{title}</p>
         </div>
       </div>
-      <div className="flex min-w-0 items-center gap-3">
-        <p className="min-w-0 text-right text-sm md:text-left">
-          <span className="block truncate font-bold text-ink md:inline">{account.name}</span>
-          <span className="block truncate text-[11px] text-ink-dim md:inline md:text-sm">
-            <span className="hidden md:inline"> · </span>
-            {account.roleLabel}
-          </span>
-        </p>
-        <div className="hidden md:block">
-          <AccountSwitcher />
-        </div>
-      </div>
+      <ProfileMenu />
     </header>
   )
 }
