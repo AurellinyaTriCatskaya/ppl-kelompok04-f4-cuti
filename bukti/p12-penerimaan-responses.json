@@ -1,0 +1,701 @@
+[
+  {
+    "id": "A-01",
+    "req": "REQ-08",
+    "method": "GET",
+    "url": "/health",
+    "status": 200,
+    "requestId": "p12-a-01",
+    "body": {
+      "status": "ok",
+      "service": "f4-cuti",
+      "version": "1.3.1",
+      "today": "2026-11-09",
+      "employeeSource": "f2",
+      "employeeAuth": "f1",
+      "authSource": "seed",
+      "storage": "memory",
+      "auditFailureSimulation": false
+    }
+  },
+  {
+    "id": "A-03",
+    "req": "REQ-02",
+    "method": "GET",
+    "url": "/api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01?year=2026",
+    "status": 200,
+    "requestId": "p12-a-03",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "year": 2026,
+      "eligible": true,
+      "eligibleFrom": "2025-01-15",
+      "entitlementDays": 12,
+      "usedDays": 0,
+      "remainingDays": 12,
+      "pendingDays": 0,
+      "availableDays": 12,
+      "expiresOn": "2026-12-31"
+    }
+  },
+  {
+    "id": "B-01",
+    "req": "REQ-01",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 403,
+    "requestId": "p12-b-01",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Status kerja \"Kontrak\" dari referensi karyawan belum diatur untuk pengajuan cuti."
+    }
+  },
+  {
+    "id": "B-02",
+    "req": "REQ-01",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 403,
+    "requestId": "p12-b-02",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Tenaga ahli tidak dapat mengajukan cuti melalui sistem."
+    }
+  },
+  {
+    "id": "B-03",
+    "req": "REQ-01",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 403,
+    "requestId": "p12-b-03",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Akun tidak terhubung ke karyawan aktif."
+    }
+  },
+  {
+    "id": "C-01",
+    "req": "REQ-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 422,
+    "requestId": "p12-c-01",
+    "body": {
+      "code": "DEADLINE_H7",
+      "message": "Cuti tahunan diajukan paling lambat 7 hari kerja sebelum tanggal mulai."
+    }
+  },
+  {
+    "id": "C-02",
+    "req": "REQ-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 400,
+    "requestId": "p12-c-02",
+    "body": {
+      "code": "VALIDATION_ERROR",
+      "message": "Tanggal akhir tidak boleh sebelum tanggal mulai. Perbaiki tanggal akhir."
+    }
+  },
+  {
+    "id": "C-03",
+    "req": "REQ-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 201,
+    "requestId": "p12-c-03",
+    "body": {
+      "leaveRequestId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "leaveType": "ANNUAL",
+      "startDate": "2026-11-23",
+      "endDate": "2026-11-24",
+      "workingDays": 2,
+      "status": "PENDING_COO",
+      "createdAt": "2026-11-09T02:00:00Z"
+    }
+  },
+  {
+    "id": "C-05",
+    "req": "REQ-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 409,
+    "requestId": "p12-c-05",
+    "body": {
+      "code": "DATE_OVERLAP",
+      "message": "Tanggal cuti bertumpuk dengan pengajuan lain milik Anda (termasuk draf). Pilih tanggal lain atau ubah pengajuan yang sudah ada."
+    }
+  },
+  {
+    "id": "C-06",
+    "req": "REQ-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 422,
+    "requestId": "p12-c-06",
+    "body": {
+      "code": "INSUFFICIENT_BALANCE",
+      "message": "Saldo dapat diajukan 10 hari, pengajuan 15 hari kerja."
+    }
+  },
+  {
+    "id": "C-07",
+    "req": "REQ-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 201,
+    "requestId": "p12-c-07",
+    "body": {
+      "leaveRequestId": "01a1be08-c058-7f10-86c1-e4bcd2a7e62c",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "leaveType": "ANNUAL",
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "workingDays": 2,
+      "status": "DRAFT",
+      "createdAt": "2026-11-09T02:00:06Z"
+    }
+  },
+  {
+    "id": "C-09",
+    "req": "REQ-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-c058-7f10-86c1-e4bcd2a7e62c/submit",
+    "status": 200,
+    "requestId": "p12-c-09",
+    "body": {
+      "leaveRequestId": "01a1be08-c058-7f10-86c1-e4bcd2a7e62c",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "leaveType": "ANNUAL",
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-02",
+      "workingDays": 2,
+      "status": "PENDING_COO",
+      "createdAt": "2026-11-09T02:00:06Z"
+    }
+  },
+  {
+    "id": "D-01",
+    "req": "REQ-05",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-a8e8-7aa6-ad71-672c4693421f/decisions",
+    "status": 403,
+    "requestId": "p12-d-01",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Anda tidak memiliki akses ke data ini."
+    }
+  },
+  {
+    "id": "D-02",
+    "req": "REQ-05",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-a8e8-7aa6-ad71-672c4693421f/decisions",
+    "status": 200,
+    "requestId": "p12-d-02",
+    "body": {
+      "leaveRequestId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+      "status": "PENDING_CEO",
+      "stage": "COO",
+      "decidedBy": "0192f1a3-2b4c-7d50-9e6f-0a1b2c3d4e5f",
+      "decidedAt": "2026-11-09T02:00:15Z",
+      "reason": null
+    }
+  },
+  {
+    "id": "D-04",
+    "req": "REQ-05",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-a8e8-7aa6-ad71-672c4693421f/decisions",
+    "status": 200,
+    "requestId": "p12-d-04",
+    "body": {
+      "leaveRequestId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+      "status": "APPROVED",
+      "stage": "CEO",
+      "decidedBy": "0192f1a3-3c5d-7e61-8f7a-1b2c3d4e5f6a",
+      "decidedAt": "2026-11-09T02:00:21Z",
+      "reason": null
+    }
+  },
+  {
+    "id": "D-06",
+    "req": "REQ-05",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-c058-7f10-86c1-e4bcd2a7e62c/decisions",
+    "status": 422,
+    "requestId": "p12-d-06",
+    "body": {
+      "code": "REASON_REQUIRED",
+      "message": "Alasan penolakan wajib diisi."
+    }
+  },
+  {
+    "id": "D-07",
+    "req": "REQ-05",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-c058-7f10-86c1-e4bcd2a7e62c/decisions",
+    "status": 200,
+    "requestId": "p12-d-07",
+    "body": {
+      "leaveRequestId": "01a1be08-c058-7f10-86c1-e4bcd2a7e62c",
+      "status": "REJECTED",
+      "stage": "COO",
+      "decidedBy": "0192f1a3-2b4c-7d50-9e6f-0a1b2c3d4e5f",
+      "decidedAt": "2026-11-09T02:00:29Z",
+      "reason": "Bentrok jadwal proyek"
+    }
+  },
+  {
+    "id": "E-01",
+    "req": "REQ-02",
+    "method": "GET",
+    "url": "/api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01?year=2026",
+    "status": 200,
+    "requestId": "p12-e-01",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "year": 2026,
+      "eligible": true,
+      "eligibleFrom": "2025-01-15",
+      "entitlementDays": 12,
+      "usedDays": 2,
+      "remainingDays": 10,
+      "pendingDays": 0,
+      "availableDays": 10,
+      "expiresOn": "2026-12-31"
+    }
+  },
+  {
+    "id": "E-03",
+    "req": "REQ-02",
+    "method": "GET",
+    "url": "/api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01/ledger?year=2026",
+    "status": 200,
+    "requestId": "p12-e-03",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "year": 2026,
+      "items": [
+        {
+          "entryId": "01a1be08-fed8-74e6-9185-73975d076227",
+          "entryType": "USAGE",
+          "changeDays": -2,
+          "leaveRequestId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+          "reason": null,
+          "actorUserId": "0192f1a3-3c5d-7e61-8f7a-1b2c3d4e5f6a",
+          "createdAt": "2026-11-09T02:00:24Z"
+        }
+      ]
+    }
+  },
+  {
+    "id": "F-01",
+    "req": "REQ-04",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 422,
+    "requestId": "p12-f-01",
+    "body": {
+      "code": "ATTACHMENT_REQUIRED",
+      "message": "Surat dokter wajib dilampirkan."
+    }
+  },
+  {
+    "id": "F-02",
+    "req": "REQ-04",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 201,
+    "requestId": "p12-f-02",
+    "body": {
+      "leaveRequestId": "01a1be09-31a0-798d-b69f-501ed5047b1d",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "leaveType": "SICK",
+      "startDate": "2026-11-10",
+      "endDate": "2026-11-10",
+      "workingDays": 1,
+      "status": "PENDING_COO",
+      "createdAt": "2026-11-09T02:00:35Z"
+    }
+  },
+  {
+    "id": "F-04",
+    "req": "REQ-04",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 201,
+    "requestId": "p12-f-04",
+    "body": {
+      "leaveRequestId": "01a1be09-4910-764e-938b-f8ade1b2157a",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "leaveType": "MENSTRUAL",
+      "startDate": "2026-11-16",
+      "endDate": "2026-11-16",
+      "workingDays": 1,
+      "status": "APPROVED",
+      "createdAt": "2026-11-09T02:00:41Z"
+    }
+  },
+  {
+    "id": "F-06",
+    "req": "REQ-04",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 422,
+    "requestId": "p12-f-06",
+    "body": {
+      "code": "MENSTRUAL_LIMIT",
+      "message": "Cuti haid maksimal 2 hari per bulan."
+    }
+  },
+  {
+    "id": "F-07",
+    "req": "REQ-04",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 422,
+    "requestId": "p12-f-07",
+    "body": {
+      "code": "MATERNITY_LIMIT",
+      "message": "Cuti hamil/melahirkan maksimal 3 bulan, sehingga tanggal akhir paling lambat 2027-02-27."
+    }
+  },
+  {
+    "id": "F-08",
+    "req": "REQ-04",
+    "method": "GET",
+    "url": "/api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01?year=2026",
+    "status": 200,
+    "requestId": "p12-f-08",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "year": 2026,
+      "eligible": true,
+      "eligibleFrom": "2025-01-15",
+      "entitlementDays": 12,
+      "usedDays": 2,
+      "remainingDays": 10,
+      "pendingDays": 0,
+      "availableDays": 10,
+      "expiresOn": "2026-12-31"
+    }
+  },
+  {
+    "id": "G-01",
+    "req": "REQ-07",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-11-30",
+    "status": 200,
+    "requestId": "p12-g-01",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "items": [
+        {
+          "leaveRequestId": "01a1be09-4910-764e-938b-f8ade1b2157a",
+          "leaveType": "MENSTRUAL",
+          "startDate": "2026-11-16",
+          "endDate": "2026-11-16",
+          "workingDays": 1,
+          "workingDaysInRange": 1,
+          "status": "APPROVED",
+          "paid": true,
+          "approvedAt": "2026-11-09T02:00:41Z"
+        },
+        {
+          "leaveRequestId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+          "leaveType": "ANNUAL",
+          "startDate": "2026-11-23",
+          "endDate": "2026-11-24",
+          "workingDays": 2,
+          "workingDaysInRange": 2,
+          "status": "APPROVED",
+          "paid": true,
+          "approvedAt": "2026-11-09T02:00:21Z"
+        }
+      ]
+    }
+  },
+  {
+    "id": "G-03",
+    "req": "REQ-07",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-10-01&to=2026-10-31",
+    "status": 200,
+    "requestId": "p12-g-03",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "items": []
+    }
+  },
+  {
+    "id": "G-05",
+    "req": "REQ-07",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-12-31",
+    "status": 400,
+    "requestId": "p12-g-05",
+    "body": {
+      "code": "RANGE_TOO_LONG",
+      "message": "Rentang tanggal maksimal 31 hari, termasuk tanggal awal dan akhir."
+    }
+  },
+  {
+    "id": "G-06",
+    "req": "REQ-07",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-0000-7000-8000-000000000000&from=2026-11-01&to=2026-11-30",
+    "status": 404,
+    "requestId": "p12-g-06",
+    "body": {
+      "code": "EMPLOYEE_NOT_FOUND",
+      "message": "Karyawan tidak ditemukan di referensi karyawan."
+    }
+  },
+  {
+    "id": "H-01",
+    "req": "REQ-06",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-11-30",
+    "status": 401,
+    "requestId": "p12-h-01",
+    "body": {
+      "code": "UNAUTHORIZED",
+      "message": "Sesi berakhir, silakan login kembali."
+    }
+  },
+  {
+    "id": "H-02",
+    "req": "REQ-06",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-11-30",
+    "status": 403,
+    "requestId": "p12-h-02",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Anda tidak memiliki akses ke data ini."
+    }
+  },
+  {
+    "id": "H-03",
+    "req": "REQ-06",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be09-31a0-798d-b69f-501ed5047b1d/cancel",
+    "status": 403,
+    "requestId": "p12-h-03",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Anda tidak memiliki akses ke data ini."
+    }
+  },
+  {
+    "id": "H-04",
+    "req": "REQ-06",
+    "method": "GET",
+    "url": "/api/v1/audit-events?objectId=01a1be08-a8e8-7aa6-ad71-672c4693421f",
+    "status": 403,
+    "requestId": "p12-h-04",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Jejak audit hanya dapat dibuka oleh HR, COO, dan CEO."
+    }
+  },
+  {
+    "id": "H-05",
+    "req": "REQ-09",
+    "method": "GET",
+    "url": "/api/v1/audit-events?objectId=01a1be08-a8e8-7aa6-ad71-672c4693421f",
+    "status": 200,
+    "requestId": "p12-h-05",
+    "body": {
+      "items": [
+        {
+          "eventId": "01a1be09-06a8-7988-abde-75cda98bc696",
+          "occurredAt": "2026-11-09T02:00:26Z",
+          "actorUserId": "0192f1a3-3c5d-7e61-8f7a-1b2c3d4e5f6a",
+          "actorRole": "CEO",
+          "action": "LEAVE_APPROVED_CEO",
+          "objectType": "LEAVE_REQUEST",
+          "objectId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+          "before": {
+            "status": "PENDING_CEO",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 12,
+            "usedDays": 0
+          },
+          "after": {
+            "status": "APPROVED",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 10,
+            "usedDays": 2,
+            "approvalId": "01a1be08-faf0-7019-847d-bf46db975473",
+            "ledgerEntryId": "01a1be08-fed8-74e6-9185-73975d076227"
+          },
+          "result": "SUCCESS",
+          "reason": null,
+          "requestId": "p12-d-04",
+          "serviceVersion": "1.3.1"
+        },
+        {
+          "eventId": "01a1be08-e768-7a66-b963-259223bf2f0b",
+          "occurredAt": "2026-11-09T02:00:18Z",
+          "actorUserId": "0192f1a3-2b4c-7d50-9e6f-0a1b2c3d4e5f",
+          "actorRole": "COO",
+          "action": "LEAVE_APPROVED_COO",
+          "objectType": "LEAVE_REQUEST",
+          "objectId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+          "before": {
+            "status": "PENDING_COO",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 12,
+            "usedDays": 0
+          },
+          "after": {
+            "status": "PENDING_CEO",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 12,
+            "usedDays": 0,
+            "approvalId": "01a1be08-e380-7af2-ba0a-b5b8aa403958",
+            "ledgerEntryId": null
+          },
+          "result": "SUCCESS",
+          "reason": null,
+          "requestId": "p12-d-02",
+          "serviceVersion": "1.3.1"
+        },
+        {
+          "eventId": "01a1be08-b4a0-7807-8288-2db350f974de",
+          "occurredAt": "2026-11-09T02:00:05Z",
+          "actorUserId": "0192f1a8-e45f-7a6b-9c7d-8e9f0a1b2c42",
+          "actorRole": "EMPLOYEE",
+          "action": "LEAVE_SUBMITTED",
+          "objectType": "LEAVE_REQUEST",
+          "objectId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+          "before": null,
+          "after": {
+            "status": "PENDING_COO",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 12,
+            "usedDays": 0,
+            "ledgerEntryId": null
+          },
+          "result": "SUCCESS",
+          "reason": null,
+          "requestId": "p12-c-03",
+          "serviceVersion": "1.3.1"
+        }
+      ]
+    }
+  },
+  {
+    "id": "I-01",
+    "req": "REQ-05",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be09-31a0-798d-b69f-501ed5047b1d/cancel",
+    "status": 200,
+    "requestId": "p12-i-01",
+    "body": {
+      "leaveRequestId": "01a1be09-31a0-798d-b69f-501ed5047b1d",
+      "status": "CANCELLED",
+      "cancelledAt": "2026-11-09T02:00:47Z"
+    }
+  },
+  {
+    "id": "I-03",
+    "req": "REQ-05",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-a8e8-7aa6-ad71-672c4693421f/cancel",
+    "status": 200,
+    "requestId": "p12-i-03",
+    "body": {
+      "leaveRequestId": "01a1be08-a8e8-7aa6-ad71-672c4693421f",
+      "status": "CANCELLED",
+      "cancelledAt": "2026-11-09T02:00:50Z"
+    }
+  },
+  {
+    "id": "I-04",
+    "req": "REQ-02",
+    "method": "GET",
+    "url": "/api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01?year=2026",
+    "status": 200,
+    "requestId": "p12-i-04",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "year": 2026,
+      "eligible": true,
+      "eligibleFrom": "2025-01-15",
+      "entitlementDays": 12,
+      "usedDays": 0,
+      "remainingDays": 12,
+      "pendingDays": 0,
+      "availableDays": 12,
+      "expiresOn": "2026-12-31"
+    }
+  },
+  {
+    "id": "I-06",
+    "req": "REQ-07",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a01&from=2026-11-01&to=2026-11-30",
+    "status": 200,
+    "requestId": "p12-i-06",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01",
+      "items": [
+        {
+          "leaveRequestId": "01a1be09-4910-764e-938b-f8ade1b2157a",
+          "leaveType": "MENSTRUAL",
+          "startDate": "2026-11-16",
+          "endDate": "2026-11-16",
+          "workingDays": 1,
+          "workingDaysInRange": 1,
+          "status": "APPROVED",
+          "paid": true,
+          "approvedAt": "2026-11-09T02:00:41Z"
+        }
+      ]
+    }
+  },
+  {
+    "id": "J-01",
+    "req": "REQ-08",
+    "method": "GET",
+    "url": "/api/v1/leave-balances/EMP-005?year=2026",
+    "status": 503,
+    "requestId": "p12-j-01",
+    "body": {
+      "code": "REFERENCE_UNAVAILABLE",
+      "message": "Layanan referensi karyawan (Kelompok 2) sedang bermasalah. Coba lagi beberapa saat."
+    }
+  },
+  {
+    "id": "K-01",
+    "req": "REQ-08",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 503,
+    "requestId": "p12-k-01",
+    "body": {
+      "code": "REFERENCE_UNAVAILABLE",
+      "message": "Layanan referensi karyawan (Kelompok 2) tidak dapat dihubungi. Coba lagi beberapa saat."
+    }
+  }
+]
