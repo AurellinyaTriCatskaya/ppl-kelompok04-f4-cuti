@@ -93,7 +93,9 @@ function createEmployeeDirectory({
         trace(res.status, 'token service (diperbarui)');
       }
       // INTEGRASI-K2 404 dari Kelompok 2 → karyawan tidak ditemukan (404 EMPLOYEE_NOT_FOUND di F-4, pesan diseragamkan INT-06).
-      if (res.status === 404) return null;
+      // TP12-01 Sejak F-2 5930c61, ID yang bukan UUID (mis. EMP-005) dibalas 400 "Format employeeId tidak valid".
+      // ID seperti itu pasti tidak terdaftar di F-2, jadi diperlakukan sama dengan 404, bukan gangguan layanan (503).
+      if (res.status === 404 || res.status === 400) return null;
       // INTEGRASI-K2 Token F-4 ditolak Kelompok 2 → 503, karena masalahnya ada pada akses antarlayanan, bukan pada pengguna.
       if (res.status === 401 || res.status === 403) {
         throw new ReferenceError503('Layanan referensi karyawan (Kelompok 2) menolak akses layanan F-4. Hubungi admin sistem.');
