@@ -614,6 +614,11 @@ paths:
         Karyawan mengunggah lampiran (surat dokter atau surat keterangan dokter/bidan) sebelum
         mengirim pengajuan. attachmentId lalu dikirim pada API-K04-03. Fitur: FTR-K04-06.
         Konsumen: UI F-4 (UI-K04-02). Format PDF, JPG, atau PNG dengan ukuran maksimal 2 MB (Q-13).
+
+        Implementasi (TP12-04): hanya akun yang terhubung ke karyawan (punya employeeId) yang boleh
+        mengunggah; akun layanan 403. Jenis berkas ditentukan dari isi awal berkas (bukan nama atau
+        Content-Type), sehingga berkas lain yang diberi nama .pdf tetap ditolak 422. Lampiran menjadi milik
+        karyawan pengunggah, dan setiap unggahan dicatat di audit (LEAVE_ATTACHMENT_UPLOADED).
       requestBody:
         required: true
         content:
@@ -637,7 +642,7 @@ paths:
                 terunggah:
                   $ref: '#/components/examples/attachment-upload-201'
         '400':
-          description: Berkas tidak dikirim.
+          description: Berkas tidak dikirim, berkas kosong, atau body bukan multipart/form-data.
           content:
             application/json:
               schema:
@@ -669,6 +674,11 @@ paths:
       description: |
         Mengunduh isi lampiran. Hanya pengaju, COO, CEO, dan HR yang boleh membuka (Q-13).
         Setiap pembukaan dicatat di audit akses F-1. Fitur: FTR-K04-06.
+
+        Implementasi (TP12-04): pemilik lampiran dan HR selalu boleh; COO/CEO hanya untuk lampiran pengajuan
+        yang boleh mereka lihat (pada tahapnya atau yang pernah mereka putus); peran lain 403. Selama audit akses
+        F-1 belum tersedia, setiap pembukaan dicatat di audit F-4 (LEAVE_ATTACHMENT_OPENED). ID yang bukan UUID v7
+        diperlakukan sama dengan ID tidak dikenal (404).
         Konsumen: UI F-4 (UI-K04-03, UI-K04-04).
       parameters:
         - name: attachmentId
@@ -921,7 +931,8 @@ paths:
         peran lain 403. Catatan hanya ditambah oleh layanan dan tidak dapat diubah atau dihapus lewat API.
         Aksi yang dicatat: LEAVE_DRAFT_CREATED, LEAVE_DRAFT_UPDATED, LEAVE_SUBMITTED, LEAVE_AUTO_APPROVED,
         LEAVE_APPROVED_COO, LEAVE_APPROVED_CEO, LEAVE_REJECTED_COO, LEAVE_REJECTED_CEO, LEAVE_CANCELLED, LEAVE_EXPIRED,
-        dan LEAVE_BALANCE_EXPIRED (proses saldo hangus API-K04-08, objectType LEAVE_BALANCE_EXPIRY_RUN).
+        LEAVE_BALANCE_EXPIRED (proses saldo hangus API-K04-08, objectType LEAVE_BALANCE_EXPIRY_RUN), serta
+        LEAVE_ATTACHMENT_UPLOADED dan LEAVE_ATTACHMENT_OPENED (lampiran API-K04-06, objectType LEAVE_ATTACHMENT).
         Tindakan yang ditolak (4xx) tidak mengubah data dan tidak dicatat sebagai keberhasilan.
         Konsumen: UI F-4 (riwayat audit pada detail pengajuan).
       parameters:
@@ -1358,7 +1369,9 @@ components:
           maxLength: 500
         attachmentIds:
           type: array
-          description: Wajib minimal satu untuk SICK dan MATERNITY; tidak dipakai untuk ANNUAL dan MENSTRUAL. ID dari API-K04-06.
+          description: |
+            Wajib minimal satu untuk SICK dan MATERNITY; tidak dipakai untuk ANNUAL dan MENSTRUAL. ID dari API-K04-06.
+            Lampiran harus diunggah oleh karyawan yang sama dan belum dipakai pengajuan lain; selain itu 400 VALIDATION_ERROR.
           items:
             $ref: '#/components/schemas/Uuid7'
         submit:
@@ -1632,8 +1645,10 @@ components:
           type: string
         objectType:
           type: string
-          enum: [LEAVE_REQUEST, LEAVE_BALANCE_EXPIRY_RUN]
-          description: LEAVE_BALANCE_EXPIRY_RUN untuk proses saldo hangus; objectId-nya ID proses tersebut.
+          enum: [LEAVE_REQUEST, LEAVE_BALANCE_EXPIRY_RUN, LEAVE_ATTACHMENT]
+          description: |
+            LEAVE_BALANCE_EXPIRY_RUN untuk proses saldo hangus; objectId-nya ID proses tersebut.
+            LEAVE_ATTACHMENT untuk unggah dan buka lampiran; objectId-nya attachmentId.
         objectId:
           $ref: '#/components/schemas/Uuid7'
         before:
@@ -1661,7 +1676,8 @@ components:
       description: |
         Nilai pengajuan dan saldo pemohon pada saat itu. remainingDays dan usedDays hanya untuk ANNUAL.
         Untuk LEAVE_BALANCE_EXPIRED berisi ringkasan proses: year, processedEmployees, remainingDaysTotal (before),
-        expiredDaysTotal, grantedYear, dan grantedEmployees (after).
+        expiredDaysTotal, grantedYear, dan grantedEmployees (after). Untuk lampiran berisi fileName, fileType,
+        sizeBytes (unggah) atau fileName dan leaveRequestId (buka).
       properties:
         status:
           $ref: '#/components/schemas/LeaveStatus'
@@ -1699,6 +1715,17 @@ components:
           type: integer
         grantedEmployees:
           type: integer
+        fileName:
+          type: string
+          description: Nama lampiran (LEAVE_ATTACHMENT_UPLOADED, LEAVE_ATTACHMENT_OPENED).
+        fileType:
+          type: string
+        sizeBytes:
+          type: integer
+        leaveRequestId:
+          type: string
+          nullable: true
+          description: Pengajuan yang memakai lampiran saat dibuka, bila ada.
     AuditEventList:
       type: object
       required: [items]

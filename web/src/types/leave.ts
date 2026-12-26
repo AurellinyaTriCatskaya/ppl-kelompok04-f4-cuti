@@ -30,6 +30,15 @@ export type LeaveAttachment = {
   fileName: string
 }
 
+// API-K04-06: hasil unggah lampiran.
+export type AttachmentUploaded = {
+  attachmentId: string
+  fileName: string
+  fileType: 'application/pdf' | 'image/jpeg' | 'image/png'
+  sizeBytes: number
+  uploadedAt: string
+}
+
 export type LeaveDecision = {
   stage: ApprovalStage
   decision: 'APPROVE' | 'REJECT'

@@ -12,6 +12,8 @@ const IDS = {
   nadiaPending: '0192f1b2-3c4d-7e5f-9a6b-7c8d9e0f1a2b',
 };
 
+const SAMPLE_PDF = Buffer.from('%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n');
+
 // Menjalankan layanan baru dari seed untuk setiap pemanggilan, dengan tanggal demo yang dikunci.
 async function startServer(demoToday = '2026-10-19', options = {}) {
   const app = createApp(SEED, { demoToday, ...options });
@@ -30,6 +32,15 @@ async function startServer(demoToday = '2026-10-19', options = {}) {
     });
     return { status: res.status, body: await res.json(), headers: res.headers };
   }
+  // Mengunggah lampiran lewat API-K04-06 (multipart/form-data). Bawaan: PDF kecil yang sah.
+  async function upload(token, { name = 'surat-dokter.pdf', type = 'application/pdf', bytes = SAMPLE_PDF } = {}) {
+    const form = new FormData();
+    form.append('file', new Blob([bytes], { type }), name);
+    const res = await fetch(`${base}/api/v1/leave-attachments`, {
+      method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
+    });
+    return { status: res.status, body: await res.json(), headers: res.headers };
+  }
   // Menutup server HTTP (termasuk koneksi keep-alive) lalu basis data, agar berkas SQLite sementara bisa dihapus di Windows.
   let closing = null;
   const close = () => {
@@ -41,7 +52,7 @@ async function startServer(demoToday = '2026-10-19', options = {}) {
     }
     return closing;
   };
-  return { server, base, call, close };
+  return { server, base, call, upload, close };
 }
 
-module.exports = { startServer, IDS };
+module.exports = { startServer, IDS, SAMPLE_PDF };

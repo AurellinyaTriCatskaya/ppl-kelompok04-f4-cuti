@@ -71,3 +71,41 @@ export function isConnectionError(err: unknown) {
 }
 
 export const errorCode = (err: unknown) => (err instanceof ApiError ? err.code : undefined)
+
+// Respons gagal (bukan 2xx) diubah menjadi ApiError dengan aturan yang sama seperti callApi.
+async function failFrom(res: Response): Promise<never> {
+  const data: unknown = await res.json().catch(() => null)
+  const err = (data ?? {}) as { code?: string; message?: string }
+  if (res.status === 401) onUnauthorized?.()
+  if (!err.code) throw new ApiError(res.status, 'API_UNAVAILABLE', UNAVAILABLE_MESSAGE)
+  throw new ApiError(res.status, err.code, err.message ?? UNAVAILABLE_MESSAGE)
+}
+
+const authHeader = (): Record<string, string> => (bearerToken ? { Authorization: `Bearer ${bearerToken}` } : {})
+
+// Unggah satu berkas sebagai multipart/form-data dengan field "file" (API-K04-06).
+// Content-Type tidak diisi manual agar peramban menambahkan boundary multipart.
+export async function uploadFile<T>(path: string, file: File): Promise<T> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+  let res: Response
+  try {
+    res = await fetch(path, { method: 'POST', headers: authHeader(), body: form })
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', NETWORK_MESSAGE)
+  }
+  if (res.ok) return (await res.json()) as T
+  return failFrom(res)
+}
+
+// Mengambil berkas biner yang butuh token (lampiran), karena tautan biasa tidak membawa header Authorization.
+export async function fetchBlob(path: string): Promise<Blob> {
+  let res: Response
+  try {
+    res = await fetch(path, { headers: authHeader() })
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', NETWORK_MESSAGE)
+  }
+  if (res.ok) return res.blob()
+  return failFrom(res)
+}

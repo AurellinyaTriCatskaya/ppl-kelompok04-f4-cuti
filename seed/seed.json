@@ -331,6 +331,16 @@
       "decisions": []
     }
   ],
+  "attachments": [
+    {
+      "attachmentId": "0192f1e6-5a71-7c80-8d9e-1f2a3b4c5d6e",
+      "employeeId": "EMP-003",
+      "fileName": "surat-dokter-contoh.pdf",
+      "fileType": "application/pdf",
+      "file": "lampiran/surat-dokter-contoh.pdf",
+      "uploadedAt": "2026-10-07T00:55:00Z"
+    }
+  ],
   "employeeSupplements": {
     "_catatan": "Tanggal masuk kerja dan status aktif untuk karyawan dari API Kelompok 2. API-K02-17 belum memuat dua field ini (INT-02); data fiktif sementara sampai Kelompok 2 menambahkannya.",
     "01929b4a-5f10-7a22-9d44-3c8f1b2e7a90": {

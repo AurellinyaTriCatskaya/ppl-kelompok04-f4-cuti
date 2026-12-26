@@ -106,6 +106,21 @@ Skrip menjalankan layanan dari seed, lalu memanggil API secara berurutan:
 
 Hasilnya tercetak di terminal dan tersimpan di `bukti/demo-log.txt`.
 
+## Lampiran cuti sakit dan melahirkan (API-K04-06)
+
+Surat dokter atau surat bidan diunggah dulu, lalu `attachmentId` yang diterima dikirim saat membuat pengajuan:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/leave-attachments \
+  -H "Authorization: Bearer token-uji-karyawan" -F "file=@surat-dokter.pdf"
+curl http://localhost:3000/api/v1/leave-attachments/<attachmentId> \
+  -H "Authorization: Bearer token-uji-hr" -o lampiran.pdf
+```
+
+Hanya PDF, JPG, atau PNG maksimal 2 MB (dicek dari isi berkas). Lampiran dapat dibuka pemiliknya, HR, serta COO/CEO
+untuk pengajuan pada tahapnya. Di web, berkas langsung diunggah dari formulir dan nama lampiran di detail pengajuan dapat
+diklik. Data awal memuat satu surat dokter contoh (fiktif) di `seed/lampiran/`.
+
 ## Saldo hangus 31 Desember (API-K04-08)
 
 Sisa saldo cuti tahunan hangus pada 31 Desember tanpa carry over (Q-04), lalu saldo tahun berikutnya

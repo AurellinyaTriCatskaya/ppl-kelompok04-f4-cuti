@@ -3,6 +3,26 @@
 Kontrak: `openapi/openapi.yaml`. Versi 1.0.0 dibekukan untuk asesmen tengah semester; setiap perubahan
 setelah versi ini dicatat di berkas ini beserta alasan dan pihak yang menyetujui.
 
+## Belum dirilis, lampiran API-K04-06 (TP12-04, minggu 13)
+
+API-K04-06 yang sudah ada di kontrak kini diimplementasikan, sehingga surat dokter atau surat bidan benar-benar
+tersimpan dan bukan lagi ID fiktif:
+
+- `POST /api/v1/leave-attachments` (multipart/form-data, field `file`): PDF, JPG, atau PNG maksimal 2 MB. Jenis berkas
+  dicek dari isi awal berkas; berkas lain ditolak `422 ATTACHMENT_TYPE_NOT_ALLOWED`, lebih dari 2 MB
+  `422 ATTACHMENT_TOO_LARGE`, berkas kosong atau bukan multipart `400`, akun layanan `403`.
+- `GET /api/v1/leave-attachments/{attachmentId}`: mengirim isi berkas. Pemilik dan HR selalu boleh; COO/CEO hanya untuk
+  pengajuan yang boleh mereka lihat; peran lain `403`; ID tidak dikenal `404 ATTACHMENT_NOT_FOUND`.
+- Perubahan perilaku: `attachmentIds` pada API-K04-03/11/12 harus lampiran yang diunggah karyawan yang sama dan belum
+  dipakai pengajuan lain, selain itu `400 VALIDATION_ERROR`. ID lampiran fiktif tidak lagi diterima.
+- Berkas disimpan di SQLite (tabel `leave_attachment_files`) dalam transaksi yang sama dengan audit
+  (`LEAVE_ATTACHMENT_UPLOADED`, `LEAVE_ATTACHMENT_OPENED`, objectType baru `LEAVE_ATTACHMENT`). Seed memuat satu surat
+  dokter contoh (fiktif) untuk cuti sakit Sinta.
+- Web: formulir mengunggah berkas ke API-K04-06 dan memakai attachmentId dari layanan; nama lampiran di detail pengajuan
+  dan panel persetujuan dapat diklik untuk membuka berkas.
+- Skrip uji `uji:p9`, `uji-qa-p9.js`, dan `uji-p12-penerimaan.js` kini mengunggah lampiran lebih dulu.
+- Uji: `test/attachment.test.js` (npm test 60/60) dan dua uji formulir web (vitest 36/36).
+
 ## Belum dirilis, saldo hangus API-K04-08 (TP12-02, minggu 13)
 
 API-K04-08 `POST /api/v1/leave-balance-expiry-runs` yang sudah ada di kontrak kini diimplementasikan:

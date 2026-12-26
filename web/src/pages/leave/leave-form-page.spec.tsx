@@ -14,7 +14,9 @@ function serve(routes: Record<string, Reply>) {
   const calls: { key: string; body: unknown }[] = []
   vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
     const key = `${init?.method ?? 'GET'} ${input.split('?')[0]}`
-    calls.push({ key, body: init?.body ? JSON.parse(String(init.body)) : undefined })
+    // Unggah lampiran dikirim sebagai FormData (multipart), selain itu JSON.
+    const body = init?.body instanceof FormData ? init.body : init?.body ? JSON.parse(String(init.body)) : undefined
+    calls.push({ key, body })
     const reply = routes[key] ?? { status: 404, body: { code: 'NOT_FOUND', message: 'Tidak ada.' } }
     if (reply === 'offline') throw new TypeError('Failed to fetch')
     return new Response(JSON.stringify(reply.body), { status: reply.status })
@@ -106,5 +108,41 @@ describe('LeaveFormPage', () => {
     const posts = calls.filter((c) => c.key === 'POST /api/v1/leave-requests')
     expect(posts).toHaveLength(2)
     expect(screen.getByLabelText(/Alasan/)).toHaveValue('Menghadiri pernikahan saudara')
+  })
+
+  it('mengunggah surat dokter ke layanan (API-K04-06) lalu mengirim attachmentId dari layanan, bukan ID buatan peramban (TP12-04)', async () => {
+    const uploaded = { attachmentId: '0192f1e6-aaaa-7bbb-8ccc-1234567890ab', fileName: 'surat.pdf', fileType: 'application/pdf', sizeBytes: 9, uploadedAt: '2026-10-27T01:00:00Z' }
+    const calls = serve({
+      ...BASE,
+      'POST /api/v1/leave-attachments': { status: 201, body: uploaded },
+      'POST /api/v1/leave-requests': { status: 201, body: { leaveRequestId: '0192f1b0-0000-7000-8000-000000000001', status: 'DRAFT' } },
+    })
+    renderForm()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Sakit' }))
+    await fillValid()
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    await userEvent.upload(input, new File(['%PDF-1.4'], 'surat.pdf', { type: 'application/pdf' }))
+
+    expect(await screen.findByText('surat.pdf')).toBeInTheDocument()
+    const up = calls.find((c) => c.key === 'POST /api/v1/leave-attachments')
+    expect(up?.body).toBeInstanceOf(FormData)
+    expect((up!.body as FormData).get('file')).toBeInstanceOf(File)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan draf' }))
+    await vi.waitFor(() => expect(calls.some((c) => c.key === 'POST /api/v1/leave-requests')).toBe(true))
+    const post = calls.find((c) => c.key === 'POST /api/v1/leave-requests')
+    expect(post?.body).toMatchObject({ leaveType: 'SICK', attachmentIds: [uploaded.attachmentId] })
+  })
+
+  it('menampilkan penolakan layanan saat berkas lolos pemeriksaan peramban tetapi isinya bukan PDF/JPG/PNG', async () => {
+    const message = 'Format berkas harus PDF, JPG, atau PNG.'
+    serve({ ...BASE, 'POST /api/v1/leave-attachments': { status: 422, body: { code: 'ATTACHMENT_TYPE_NOT_ALLOWED', message } } })
+    renderForm()
+    await userEvent.click(await screen.findByRole('radio', { name: 'Sakit' }))
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    await userEvent.upload(input, new File(['MZ'], 'palsu.pdf', { type: 'application/pdf' }))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.queryByText('palsu.pdf')).not.toBeInTheDocument()
   })
 })

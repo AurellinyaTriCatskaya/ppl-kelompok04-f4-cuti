@@ -1,0 +1,5 @@
+# Berkas biner (lampiran contoh, gambar) disimpan apa adanya, tanpa konversi akhir baris di Windows.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary

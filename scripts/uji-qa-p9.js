@@ -15,7 +15,6 @@ const responses = [];
 const sum = { lulus: 0, gagal: 0, observasi: 0, bugTerbuka: 0, bugTidak: 0 };
 const log = (s = '') => { lines.push(s); console.log(s); };
 const T = { nadia: 'token-uji-karyawan', sinta: 'token-uji-karyawan-2', coo: 'token-uji-coo', ceo: 'token-uji-ceo' };
-const ATT = ['0192f1b0-1d2e-7f30-8a4b-5c6d7e8f9a0b']; // ID lampiran fiktif (unggah lampiran belum ada)
 const annual = (a, b) => ({ leaveType: 'ANNUAL', startDate: a, endDate: b, reason: 'Urusan keluarga' });
 const dec = (id) => `/api/v1/leave-requests/${id}/decisions`;
 const bar = (t) => { log('='.repeat(78)); log(t); log('='.repeat(78)); log(); };
@@ -155,7 +154,9 @@ async function bugs() {
   log('(BUG-03 hanya diperiksa dari kode, BUKAN uji layar; verifikasi di layar tetap diperlukan: mode f2, matikan F-2, buat draf, cari tombol Coba lagi)');
   bug('BUG-03', 'Tombol Coba lagi tidak muncul untuk 503: isConnectionError belum mengenali REFERENCE_UNAVAILABLE?', !handles, { isConnectionError: m ? m[0].trim().split('\n').slice(0, 3).join(' ') : 'tidak ditemukan' });
   const s = await startServer('2026-11-09');
-  const r = await s.call('POST', '/api/v1/leave-requests', T.sinta, { leaveType: 'MATERNITY', startDate: '2026-12-07', endDate: '2027-12-06', reason: 'Persalinan', attachmentIds: ATT });
+  // Sejak TP12-04 lampiran harus diunggah dulu lewat API-K04-06 (sebelumnya memakai ID lampiran fiktif).
+  const att = (await s.upload(T.sinta, { name: 'surat-bidan.pdf' })).body.attachmentId;
+  const r = await s.call('POST', '/api/v1/leave-requests', T.sinta, { leaveType: 'MATERNITY', startDate: '2026-12-07', endDate: '2027-12-06', reason: 'Persalinan', attachmentIds: [att] });
   responses.push({ no: 'BUG-04', method: 'POST', url: '/api/v1/leave-requests', status: r.status, body: r.body });
   bug('BUG-04', 'Cuti hamil/melahirkan 1 tahun (7 Des 2026 sampai 6 Des 2027) diterima padahal rujukan Q-09 menyebut 3 bulan?', r.status === 201, { status: r.status, kode: r.body.code || r.body.status });
   await s.close();
