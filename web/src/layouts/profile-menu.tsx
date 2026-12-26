@@ -112,15 +112,20 @@ export function ProfileMenu() {
             </Link>
           </div>
 
-          <div className="border-t border-line-faint" />
-          <p className="px-3.5 pt-2.5 pb-1.5 text-[11px] leading-[16.5px] font-semibold tracking-[0.05em] text-ink-faint uppercase">
-            Ganti akun
-          </p>
-          <div role="group" aria-label="Ganti akun" className="flex flex-col gap-0.5 px-1.5 pt-0.5 pb-1.5">
-            {accounts.map((a) => (
-              <AccountOption key={a.token} account={a} active={a.token === account.token} onPick={() => pick(a.token)} />
-            ))}
-          </div>
+          {/* Ganti akun hanya untuk akun uji (mode seed). Dengan login Kelompok 1 daftar ini kosong: pakai Keluar lalu masuk lagi. */}
+          {accounts.length > 0 && (
+            <>
+              <div className="border-t border-line-faint" />
+              <p className="px-3.5 pt-2.5 pb-1.5 text-[11px] leading-[16.5px] font-semibold tracking-[0.05em] text-ink-faint uppercase">
+                Ganti akun
+              </p>
+              <div role="group" aria-label="Ganti akun" className="flex flex-col gap-0.5 px-1.5 pt-0.5 pb-1.5">
+                {accounts.map((a) => (
+                  <AccountOption key={a.token} account={a} active={a.token === account.token} onPick={() => pick(a.token)} />
+                ))}
+              </div>
+            </>
+          )}
 
           <div className="border-t border-line-faint" />
           <div className="px-1.5">

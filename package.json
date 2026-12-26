@@ -18,7 +18,8 @@
     "uji:p9": "node --disable-warning=ExperimentalWarning scripts/uji-p9-audit.js",
     "integrasi:f2": "node --disable-warning=ExperimentalWarning scripts/integrasi-f2.js",
     "integrasi:f1": "node --disable-warning=ExperimentalWarning scripts/integrasi-f1.js",
-    "integrasi:p10": "node --disable-warning=ExperimentalWarning scripts/integrasi-p10.js"
+    "integrasi:p10": "node --disable-warning=ExperimentalWarning scripts/integrasi-p10.js",
+    "uji:p13": "node --disable-warning=ExperimentalWarning scripts/uji-p13-tanpa-mock.js"
   },
   "license": "UNLICENSED"
 }

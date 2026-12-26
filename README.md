@@ -106,6 +106,20 @@ Skrip menjalankan layanan dari seed, lalu memanggil API secara berurutan:
 
 Hasilnya tercetak di terminal dan tersimpan di `bukti/demo-log.txt`.
 
+## Demo tanpa akun uji (login Kelompok 1)
+
+Jalankan F-1 (port 4100) dan F-2 (port 8080), lalu layanan F-4 dengan:
+
+```bash
+AUTH_SOURCE=f1 F1_BASE_URL=http://localhost:4100 F1_JWT_SECRET=ganti-dengan-rahasia-acak-minimal-32-karakter \
+EMPLOYEE_SOURCE=f2 F2_BASE_URL=http://localhost:8080 F2_AUTH=f1 F1_SERVICE_USERNAME=svc.f4 F1_SERVICE_PASSWORD=Password123! \
+DEMO_TODAY=2026-11-09 npm start
+```
+
+Web (`cd web && npm run dev`) lalu menampilkan halaman masuk. Akun demo dari seed F-1 (kata sandi demo F-1
+`Password123!`): `dwi.saputra` (karyawan), `yuril.salsabila` (COO), `ceo.uji` (CEO). Bukti alur lengkap:
+`npm run uji:p13 -- --f2-sha=<SHA> --f1-sha=<SHA>`.
+
 ## Lampiran cuti sakit dan melahirkan (API-K04-06)
 
 Surat dokter atau surat bidan diunggah dulu, lalu `attachmentId` yang diterima dikirim saat membuat pengajuan:

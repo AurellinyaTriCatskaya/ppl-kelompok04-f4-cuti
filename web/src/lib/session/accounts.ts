@@ -1,5 +1,5 @@
-// Mock login Kelompok 1: token uji dari seed/seed.json layanan F-4.
-// Diganti token dan profil dari layanan identitas Kelompok 1 setelah API-nya terbit.
+// Akun uji (mode AUTH_SOURCE=seed): token uji dari seed/seed.json layanan F-4.
+// Pada mode AUTH_SOURCE=f1 daftar ini tidak dipakai; akun berasal dari login Kelompok 1 (lib/session/f1-login.ts).
 
 export type Role = 'EMPLOYEE' | 'COO' | 'CEO'
 
@@ -13,7 +13,7 @@ export type Account = {
   role: Role
   roleLabel: string
   // Karyawan hanya dikenal pada satu sumber: EMP-xxx di seed F-4, UUID v7 di API Kelompok 2. Penyetuju tampil di keduanya.
-  source: EmployeeSource | 'any'
+  source: EmployeeSource | 'any' | 'f1'
 }
 
 export const ACCOUNTS: Account[] = [

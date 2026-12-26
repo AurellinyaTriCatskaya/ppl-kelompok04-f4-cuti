@@ -203,6 +203,22 @@
       "entitlementDays": 12,
       "usedDays": 0,
       "remainingDays": 12
+    },
+    {
+      "balanceId": "0192f1c4-af20-7bd7-8c4d-6e7f8091a2b3",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+      "year": 2026,
+      "entitlementDays": 12,
+      "usedDays": 0,
+      "remainingDays": 12
+    },
+    {
+      "balanceId": "0192f1c4-b031-7ce8-9d5e-7f8091a2b3c4",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a99",
+      "year": 2026,
+      "entitlementDays": 12,
+      "usedDays": 0,
+      "remainingDays": 12
     }
   ],
   "ledger": [
@@ -353,6 +369,9 @@
     },
     "01929b4a-5f10-7a22-9d44-3c8f1b2e7a01": { "hireDate": "2024-01-15", "active": true },
     "01a1598a-7777-7933-8239-589944b35d31": { "hireDate": "2025-03-03", "active": true },
-    "01a1598a-9999-7933-8239-589944b35d33": { "hireDate": "2024-06-10", "active": true }
+    "01a1598a-9999-7933-8239-589944b35d33": { "hireDate": "2024-06-10", "active": true },
+    "_catatan_f1": "Minggu 13: Dwi Saputra (dwi.saputra) dan CEO Uji (ceo.uji) punya akun di F-1 dan profil Karyawan di F-2, dipakai untuk demo tanpa token uji. Tanggal masuk kerja tetap fiktif karena belum disediakan F-2.",
+    "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92": { "hireDate": "2024-03-01", "active": true },
+    "01929b4a-5f10-7a22-9d44-3c8f1b2e7a99": { "hireDate": "2023-07-03", "active": true }
   }
 }

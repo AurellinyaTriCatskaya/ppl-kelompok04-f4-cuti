@@ -3,6 +3,22 @@
 Kontrak: `openapi/openapi.yaml`. Versi 1.0.0 dibekukan untuk asesmen tengah semester; setiap perubahan
 setelah versi ini dicatat di berkas ini beserta alasan dan pihak yang menyetujui.
 
+## Belum dirilis, demo tanpa akun uji: login Kelompok 1 di web (minggu 13)
+
+Tanpa perubahan kontrak API F-4. Layanan sudah mendukung `AUTH_SOURCE=f1` sejak minggu 9; minggu ini antarmuka dan data
+awal disiapkan agar demo end-to-end tidak memakai token uji:
+
+- Web: bila layanan F-4 berjalan dengan `AUTH_SOURCE=f1` (dibaca dari `/health`), antarmuka menampilkan halaman masuk
+  (username atau email dan password) ke layanan identitas F-1, bukan daftar akun uji. Profil (nama, peran, employeeId)
+  dibaca dari `GET /identity/accounts/{accountId}` F-1; Keluar menghapus token dan kembali ke halaman masuk. Vite
+  meneruskan `/f1/...` ke F-1 (`F1_URL`, bawaan `http://localhost:4100`). Mode seed tidak berubah.
+- Seed: tanggal masuk kerja dan saldo 2026 untuk Dwi Saputra (`dwi.saputra`, karyawan) dan CEO Uji (`ceo.uji`), yang
+  memiliki akun di F-1 dan profil Karyawan di F-2. Tanggal masuk kerja tetap data F-4 karena belum disediakan F-2.
+- Skrip `npm run uji:p13`: alur 1 (pengajuan, COO, CEO, status ke F-5) dengan akun F-1 asli dan F-2 asli; hasil di
+  `bukti/p13-tanpa-mock-log.txt`. Uji: `web/src/lib/session/f1-login.spec.tsx` (vitest 42/42).
+- Masih terhambat: akun Sandy dan Rina di F-1, peran HR di F-1, tanggal masuk kerja dari F-2, kalender libur F-3, dan
+  token antarlayanan F-5 dari F-1.
+
 ## Belum dirilis, lampiran API-K04-06 (TP12-04, minggu 13)
 
 API-K04-06 yang sudah ada di kontrak kini diimplementasikan, sehingga surat dokter atau surat bidan benar-benar
