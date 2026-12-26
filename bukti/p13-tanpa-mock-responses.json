@@ -1,0 +1,480 @@
+[
+  {
+    "id": "A-01",
+    "method": "POST",
+    "url": "http://localhost:4100/auth/login",
+    "status": 200,
+    "requestId": "01a2b2d4-46d9-7fb9-b152-62e1daa7b3e6",
+    "body": {
+      "accessToken": "eyJhbGciOiJI***",
+      "tokenType": "Bearer",
+      "expiresIn": 3600,
+      "account": {
+        "accountId": "01929b4a-83a1-7d55-8b12-9f7c2e4a6b10",
+        "name": "Dwi Saputra",
+        "roleCode": "EMPLOYEE"
+      },
+      "accountId": "01929b4a-83a1-7d55-8b12-9f7c2e4a6b10",
+      "roleCode": "EMPLOYEE"
+    }
+  },
+  {
+    "id": "A-02",
+    "method": "POST",
+    "url": "http://localhost:4100/auth/login",
+    "status": 200,
+    "requestId": "01a2b2d4-46e1-78c2-baed-518f2d4b4b03",
+    "body": {
+      "accessToken": "eyJhbGciOiJI***",
+      "tokenType": "Bearer",
+      "expiresIn": 3600,
+      "account": {
+        "accountId": "01929b4a-71f0-7c10-9a3d-5e2b8f1c4d60",
+        "name": "Yuril Salsabila",
+        "roleCode": "COO"
+      },
+      "accountId": "01929b4a-71f0-7c10-9a3d-5e2b8f1c4d60",
+      "roleCode": "COO"
+    }
+  },
+  {
+    "id": "A-03",
+    "method": "POST",
+    "url": "http://localhost:4100/auth/login",
+    "status": 200,
+    "requestId": "01a2b2d4-46e3-715d-a23a-594512b8a79f",
+    "body": {
+      "accessToken": "eyJhbGciOiJI***",
+      "tokenType": "Bearer",
+      "expiresIn": 3600,
+      "account": {
+        "accountId": "01929b4a-f678-74cc-9d89-7b8c9d0e1f25",
+        "name": "CEO Uji (Demo)",
+        "roleCode": "CEO"
+      },
+      "accountId": "01929b4a-f678-74cc-9d89-7b8c9d0e1f25",
+      "roleCode": "CEO"
+    }
+  },
+  {
+    "id": "B-01",
+    "method": "GET",
+    "url": "/health",
+    "status": 200,
+    "requestId": "p13-b-01",
+    "body": {
+      "status": "ok",
+      "service": "f4-cuti",
+      "version": "1.3.1",
+      "today": "2026-11-09",
+      "employeeSource": "f2",
+      "employeeAuth": "f1",
+      "authSource": "f1",
+      "storage": "memory",
+      "auditFailureSimulation": false
+    }
+  },
+  {
+    "id": "B-03",
+    "method": "GET",
+    "url": "/api/v1/leave-requests?scope=mine",
+    "status": 401,
+    "requestId": "p13-b-03",
+    "body": {
+      "code": "UNAUTHORIZED",
+      "message": "Sesi berakhir, silakan login kembali."
+    }
+  },
+  {
+    "id": "B-04",
+    "method": "GET",
+    "url": "/api/v1/leave-requests?scope=approval",
+    "status": 403,
+    "requestId": "p13-b-04",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Anda tidak memiliki akses ke data ini."
+    }
+  },
+  {
+    "id": "B-05",
+    "method": "GET",
+    "url": "/api/v1/leave-requests?scope=approval",
+    "status": 200,
+    "requestId": "p13-b-05",
+    "body": {
+      "items": [
+        {
+          "leaveRequestId": "0192f1b2-3c4d-7e5f-9a6b-7c8d9e0f1a2b",
+          "employeeId": "EMP-001",
+          "employeeName": null,
+          "leaveType": "ANNUAL",
+          "startDate": "2026-11-16",
+          "endDate": "2026-11-18",
+          "workingDays": 3,
+          "status": "PENDING_COO",
+          "createdAt": "2026-10-09T02:10:00Z"
+        }
+      ]
+    }
+  },
+  {
+    "id": "C-01",
+    "method": "GET",
+    "url": "/api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a92?year=2026",
+    "status": 200,
+    "requestId": "p13-c-01",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+      "year": 2026,
+      "eligible": true,
+      "eligibleFrom": "2025-03-01",
+      "entitlementDays": 12,
+      "usedDays": 0,
+      "remainingDays": 12,
+      "pendingDays": 0,
+      "availableDays": 12,
+      "expiresOn": "2026-12-31"
+    }
+  },
+  {
+    "id": "C-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 201,
+    "requestId": "p13-c-03",
+    "body": {
+      "leaveRequestId": "01a1be08-a8e8-786f-abff-6fa254785590",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+      "leaveType": "ANNUAL",
+      "startDate": "2026-11-23",
+      "endDate": "2026-11-24",
+      "workingDays": 2,
+      "status": "PENDING_COO",
+      "createdAt": "2026-11-09T02:00:00Z"
+    }
+  },
+  {
+    "id": "C-04",
+    "method": "GET",
+    "url": "/api/v1/leave-requests/01a1be08-a8e8-786f-abff-6fa254785590",
+    "status": 200,
+    "requestId": "p13-c-04",
+    "body": {
+      "leaveRequestId": "01a1be08-a8e8-786f-abff-6fa254785590",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+      "employeeName": "Dwi Saputra",
+      "leaveType": "ANNUAL",
+      "startDate": "2026-11-23",
+      "endDate": "2026-11-24",
+      "workingDays": 2,
+      "status": "PENDING_COO",
+      "createdAt": "2026-11-09T02:00:00Z",
+      "reason": "Uji demo tanpa mock minggu 13",
+      "attachments": [],
+      "decisions": [],
+      "cancelledAt": null,
+      "updatedAt": "2026-11-09T02:00:00Z"
+    }
+  },
+  {
+    "id": "C-05",
+    "method": "POST",
+    "url": "/api/v1/leave-attachments",
+    "status": 201,
+    "requestId": "01a2b2d4-475e-70d0-9fe1-e747dd866e50",
+    "body": {
+      "attachmentId": "01a1be08-bc70-70ab-98fb-53049564626b",
+      "fileName": "surat-dokter-dwi.pdf",
+      "fileType": "application/pdf",
+      "sizeBytes": 77,
+      "uploadedAt": "2026-11-09T02:00:07Z"
+    }
+  },
+  {
+    "id": "C-06",
+    "method": "POST",
+    "url": "/api/v1/leave-requests",
+    "status": 201,
+    "requestId": "p13-c-06",
+    "body": {
+      "leaveRequestId": "01a1be08-cc10-7063-8de5-1eb256bdf00d",
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+      "leaveType": "SICK",
+      "startDate": "2026-11-12",
+      "endDate": "2026-11-12",
+      "workingDays": 1,
+      "status": "PENDING_COO",
+      "createdAt": "2026-11-09T02:00:09Z"
+    }
+  },
+  {
+    "id": "D-01",
+    "method": "GET",
+    "url": "/api/v1/leave-attachments/01a1be08-bc70-70ab-98fb-53049564626b",
+    "status": 200,
+    "requestId": "01a2b2d4-4768-7987-83ca-46dbef50894a",
+    "body": {
+      "contentType": "application/pdf",
+      "bytes": 77
+    }
+  },
+  {
+    "id": "D-02",
+    "method": "GET",
+    "url": "/api/v1/leave-attachments/01a1be08-bc70-70ab-98fb-53049564626b",
+    "status": 403,
+    "requestId": "01a2b2d4-476b-721a-83e1-803a0441ad5b",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Anda tidak memiliki akses ke lampiran ini."
+    }
+  },
+  {
+    "id": "D-03",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-a8e8-786f-abff-6fa254785590/decisions",
+    "status": 403,
+    "requestId": "p13-d-03",
+    "body": {
+      "code": "FORBIDDEN",
+      "message": "Anda tidak memiliki akses ke data ini."
+    }
+  },
+  {
+    "id": "D-04",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-a8e8-786f-abff-6fa254785590/decisions",
+    "status": 200,
+    "requestId": "p13-d-04",
+    "body": {
+      "leaveRequestId": "01a1be08-a8e8-786f-abff-6fa254785590",
+      "status": "PENDING_CEO",
+      "stage": "COO",
+      "decidedBy": "01929b4a-71f0-7c10-9a3d-5e2b8f1c4d60",
+      "decidedAt": "2026-11-09T02:00:17Z",
+      "reason": null
+    }
+  },
+  {
+    "id": "D-06",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-a8e8-786f-abff-6fa254785590/decisions",
+    "status": 200,
+    "requestId": "p13-d-06",
+    "body": {
+      "leaveRequestId": "01a1be08-a8e8-786f-abff-6fa254785590",
+      "status": "APPROVED",
+      "stage": "CEO",
+      "decidedBy": "01929b4a-f678-74cc-9d89-7b8c9d0e1f25",
+      "decidedAt": "2026-11-09T02:00:23Z",
+      "reason": null
+    }
+  },
+  {
+    "id": "D-08",
+    "method": "GET",
+    "url": "/api/v1/leave-balances/01929b4a-5f10-7a22-9d44-3c8f1b2e7a92?year=2026",
+    "status": 200,
+    "requestId": "p13-d-08",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+      "year": 2026,
+      "eligible": true,
+      "eligibleFrom": "2025-03-01",
+      "entitlementDays": 12,
+      "usedDays": 2,
+      "remainingDays": 10,
+      "pendingDays": 0,
+      "availableDays": 10,
+      "expiresOn": "2026-12-31"
+    }
+  },
+  {
+    "id": "D-10",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-cc10-7063-8de5-1eb256bdf00d/decisions",
+    "status": 200,
+    "requestId": "p13-d-10",
+    "body": {
+      "leaveRequestId": "01a1be08-cc10-7063-8de5-1eb256bdf00d",
+      "status": "PENDING_CEO",
+      "stage": "COO",
+      "decidedBy": "01929b4a-71f0-7c10-9a3d-5e2b8f1c4d60",
+      "decidedAt": "2026-11-09T02:00:29Z",
+      "reason": null
+    }
+  },
+  {
+    "id": "D-11",
+    "method": "POST",
+    "url": "/api/v1/leave-requests/01a1be08-cc10-7063-8de5-1eb256bdf00d/decisions",
+    "status": 200,
+    "requestId": "p13-d-11",
+    "body": {
+      "leaveRequestId": "01a1be08-cc10-7063-8de5-1eb256bdf00d",
+      "status": "APPROVED",
+      "stage": "CEO",
+      "decidedBy": "01929b4a-f678-74cc-9d89-7b8c9d0e1f25",
+      "decidedAt": "2026-11-09T02:00:35Z",
+      "reason": null
+    }
+  },
+  {
+    "id": "E-01",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-5f10-7a22-9d44-3c8f1b2e7a92&from=2026-11-01&to=2026-11-30",
+    "status": 200,
+    "requestId": "p13-e-01",
+    "body": {
+      "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+      "items": [
+        {
+          "leaveRequestId": "01a1be08-cc10-7063-8de5-1eb256bdf00d",
+          "leaveType": "SICK",
+          "startDate": "2026-11-12",
+          "endDate": "2026-11-12",
+          "workingDays": 1,
+          "workingDaysInRange": 1,
+          "status": "APPROVED",
+          "paid": true,
+          "approvedAt": "2026-11-09T02:00:35Z"
+        },
+        {
+          "leaveRequestId": "01a1be08-a8e8-786f-abff-6fa254785590",
+          "leaveType": "ANNUAL",
+          "startDate": "2026-11-23",
+          "endDate": "2026-11-24",
+          "workingDays": 2,
+          "workingDaysInRange": 2,
+          "status": "APPROVED",
+          "paid": true,
+          "approvedAt": "2026-11-09T02:00:23Z"
+        }
+      ]
+    }
+  },
+  {
+    "id": "F-01",
+    "method": "GET",
+    "url": "/api/v1/audit-events?objectId=01a1be08-a8e8-786f-abff-6fa254785590",
+    "status": 200,
+    "requestId": "01a2b2d4-478f-7996-8ea6-c097358f0905",
+    "body": {
+      "items": [
+        {
+          "eventId": "01a1be09-0e78-7466-8c92-723717cb2212",
+          "occurredAt": "2026-11-09T02:00:28Z",
+          "actorUserId": "01929b4a-f678-74cc-9d89-7b8c9d0e1f25",
+          "actorRole": "CEO",
+          "action": "LEAVE_APPROVED_CEO",
+          "objectType": "LEAVE_REQUEST",
+          "objectId": "01a1be08-a8e8-786f-abff-6fa254785590",
+          "before": {
+            "status": "PENDING_CEO",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 12,
+            "usedDays": 0
+          },
+          "after": {
+            "status": "APPROVED",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 10,
+            "usedDays": 2,
+            "approvalId": "01a1be09-02c0-7dc9-a675-a5f2c11497ee",
+            "ledgerEntryId": "01a1be09-06a8-708a-94b6-7a785105d1b2"
+          },
+          "result": "SUCCESS",
+          "reason": null,
+          "requestId": "p13-d-06",
+          "serviceVersion": "1.3.1"
+        },
+        {
+          "eventId": "01a1be08-ef38-79ca-bc75-54f071b4cf7b",
+          "occurredAt": "2026-11-09T02:00:20Z",
+          "actorUserId": "01929b4a-71f0-7c10-9a3d-5e2b8f1c4d60",
+          "actorRole": "COO",
+          "action": "LEAVE_APPROVED_COO",
+          "objectType": "LEAVE_REQUEST",
+          "objectId": "01a1be08-a8e8-786f-abff-6fa254785590",
+          "before": {
+            "status": "PENDING_COO",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 12,
+            "usedDays": 0
+          },
+          "after": {
+            "status": "PENDING_CEO",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 12,
+            "usedDays": 0,
+            "approvalId": "01a1be08-eb50-717a-ad11-56f039a028ef",
+            "ledgerEntryId": null
+          },
+          "result": "SUCCESS",
+          "reason": null,
+          "requestId": "p13-d-04",
+          "serviceVersion": "1.3.1"
+        },
+        {
+          "eventId": "01a1be08-b4a0-7e91-abdd-e182c3134374",
+          "occurredAt": "2026-11-09T02:00:05Z",
+          "actorUserId": "01929b4a-83a1-7d55-8b12-9f7c2e4a6b10",
+          "actorRole": "EMPLOYEE",
+          "action": "LEAVE_SUBMITTED",
+          "objectType": "LEAVE_REQUEST",
+          "objectId": "01a1be08-a8e8-786f-abff-6fa254785590",
+          "before": null,
+          "after": {
+            "status": "PENDING_COO",
+            "leaveType": "ANNUAL",
+            "startDate": "2026-11-23",
+            "endDate": "2026-11-24",
+            "workingDays": 2,
+            "remainingDays": 12,
+            "usedDays": 0,
+            "ledgerEntryId": null
+          },
+          "result": "SUCCESS",
+          "reason": null,
+          "requestId": "p13-c-03",
+          "serviceVersion": "1.3.1"
+        }
+      ]
+    }
+  },
+  {
+    "id": "G-01",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=EMP-005&from=2026-11-01&to=2026-11-30",
+    "status": 404,
+    "requestId": "p13-g-01",
+    "body": {
+      "code": "EMPLOYEE_NOT_FOUND",
+      "message": "Karyawan tidak ditemukan di referensi karyawan."
+    }
+  },
+  {
+    "id": "G-02",
+    "method": "GET",
+    "url": "/api/v1/leave-status?employeeId=01929b4a-0000-7000-8000-000000000000&from=2026-11-01&to=2026-11-30",
+    "status": 404,
+    "requestId": "p13-g-02",
+    "body": {
+      "code": "EMPLOYEE_NOT_FOUND",
+      "message": "Karyawan tidak ditemukan di referensi karyawan."
+    }
+  }
+]
