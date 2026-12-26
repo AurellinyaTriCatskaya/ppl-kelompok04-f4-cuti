@@ -20,6 +20,8 @@ export type ServiceInfo = {
   today: string
   // Sumber referensi karyawan: seed (mock) atau f2 (API-K02-17 Kelompok 2). Layanan lama tanpa field ini berarti seed.
   employeeSource?: 'seed' | 'f2'
+  // Sumber login: seed (token uji) atau f1 (JWT layanan identitas Kelompok 1). Tanpa field ini berarti seed.
+  authSource?: 'seed' | 'f1'
 }
 
 export function getServiceInfo() {

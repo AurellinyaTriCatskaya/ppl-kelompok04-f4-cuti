@@ -1,6 +1,6 @@
 export { ACCOUNTS, accountsFor, findAccount, isApprover } from './session/accounts'
 export type { Account, EmployeeSource, Role } from './session/accounts'
 export { SessionContext } from './session/session-context'
-export type { Session } from './session/session-context'
+export type { AuthSource, Session } from './session/session-context'
 export { SessionProvider } from './session/session-provider'
 export { useSession } from './session/use-session'

@@ -3,12 +3,13 @@ import { Button } from '../atoms/button'
 import { StatePanel } from '../organisms/state-panel'
 import { useSession } from '../../lib/session'
 
-/** Keadaan 401. "Login kembali" memasang ulang akun uji sampai layanan login Kelompok 1 tersedia. */
+/** Keadaan 401. "Login kembali": mode seed memasang ulang akun uji; mode f1 kembali ke halaman login Kelompok 1. */
 export function SessionExpired() {
-  const { account, switchAccount } = useSession()
+  const { account, authSource, switchAccount, signOut } = useSession()
   const navigate = useNavigate()
 
   function login() {
+    if (authSource === 'f1') return signOut()
     switchAccount(account.token)
     navigate('/cuti', { replace: true })
   }
