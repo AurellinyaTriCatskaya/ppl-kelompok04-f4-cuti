@@ -203,14 +203,16 @@ test('AU-05: penulisan audit gagal → perubahan dibatalkan (rollback), data dan
 test('T-08: cuti hamil/melahirkan paling lama 3 bulan (batas tepat diterima, lebih satu hari ditolak)', async (t) => {
   const s = await startServer();
   t.after(s.close);
-  const maternity = (endDate) => ({ leaveType: 'MATERNITY', startDate: '2027-01-04', endDate, reason: 'Cuti melahirkan', attachmentIds: [ATTACHMENT] });
-  const over = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan-2', maternity('2027-04-04'));
+  // Lampiran diunggah dulu (TP12-04); satu lampiran hanya boleh dipakai satu pengajuan.
+  const att = async () => (await s.upload('token-uji-karyawan-2')).body.attachmentId;
+  const maternity = async (endDate) => ({ leaveType: 'MATERNITY', startDate: '2027-01-04', endDate, reason: 'Cuti melahirkan', attachmentIds: [await att()] });
+  const over = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan-2', await maternity('2027-04-04'));
   assert.equal(over.status, 422);
   assert.equal(over.body.code, 'MATERNITY_LIMIT');
   assert.match(over.body.message, /2027-04-03/);
-  const longAgo = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan-2', maternity('2027-12-31'));
+  const longAgo = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan-2', await maternity('2027-12-31'));
   assert.equal(longAgo.status, 422);
-  const exact = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan-2', maternity('2027-04-03'));
+  const exact = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan-2', await maternity('2027-04-03'));
   assert.equal(exact.status, 201);
 });
 

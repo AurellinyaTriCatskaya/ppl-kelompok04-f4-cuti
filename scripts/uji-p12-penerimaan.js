@@ -20,7 +20,6 @@ const F1_SHA = arg('f1-sha') || '(tidak dicatat)';
 const DEMO = '2026-11-09'; // Senin, Asia/Jakarta
 const SANDY = '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01';
 const UNKNOWN = '01929b4a-0000-7000-8000-000000000000';
-const LAMPIRAN = '01929b4a-0000-7000-8000-0000000000a1'; // attachmentId fiktif (API-K04-06 belum ada di backend)
 const T = {
   sandy: 'token-uji-karyawan-f2-sandy', rina: 'token-uji-karyawan-f2-kontrak', ahli: 'token-uji-karyawan-f2-ahli',
   arsip: 'token-uji-karyawan-f2-arsip', coo: 'token-uji-coo', ceo: 'token-uji-ceo', hr: 'token-uji-hr', f5: 'token-uji-f5',
@@ -132,12 +131,17 @@ const annual = (startDate, endDate, extra = {}) => ({ leaveType: 'ANNUAL', start
     log('F. JENIS CUTI KHUSUS (PBI-F4-04)');
     log();
     await step(s, 'F-01', 'REQ-04', 'Cuti sakit tanpa surat dokter: ditolak', 'POST', '/api/v1/leave-requests', T.sandy, { leaveType: 'SICK', startDate: '2026-11-10', endDate: '2026-11-10', reason: 'Demam' }, 422);
-    const sk = await step(s, 'F-02', 'REQ-04', 'Cuti sakit dengan surat dokter (attachmentId fiktif)', 'POST', '/api/v1/leave-requests', T.sandy, { leaveType: 'SICK', startDate: '2026-11-10', endDate: '2026-11-10', reason: 'Demam', attachmentIds: [LAMPIRAN] }, 201);
+    // Sejak TP12-04 surat dokter diunggah dulu lewat API-K04-06 (sebelumnya attachmentId fiktif). Satu lampiran untuk satu pengajuan.
+    const surat = await s.upload(T.sandy, { name: 'surat-dokter-sandy.pdf' });
+    const surat2 = await s.upload(T.sandy, { name: 'surat-bidan-sandy.pdf' });
+    log(`[F-00] (REQ-04) Unggah surat dokter dan surat bidan lewat POST /api/v1/leave-attachments → HTTP ${surat.status}, ${surat2.status} (${surat.body.fileType}, ${surat.body.sizeBytes} byte)`);
+    log();
+    const sk = await step(s, 'F-02', 'REQ-04', 'Cuti sakit dengan surat dokter yang diunggah', 'POST', '/api/v1/leave-requests', T.sandy, { leaveType: 'SICK', startDate: '2026-11-10', endDate: '2026-11-10', reason: 'Demam', attachmentIds: [surat.body.attachmentId] }, 201);
     check('F-03', 'REQ-04', 'Cuti sakit masuk alur persetujuan (PENDING_COO)', sk.body.status === 'PENDING_COO', sk.body.status);
     const hd = await step(s, 'F-04', 'REQ-04', 'Cuti haid 1 hari (16 Nov)', 'POST', '/api/v1/leave-requests', T.sandy, { leaveType: 'MENSTRUAL', startDate: '2026-11-16', endDate: '2026-11-16', reason: 'Haid' }, 201);
     check('F-05', 'REQ-04', 'Cuti haid langsung disetujui tanpa tahap COO/CEO (Q-08)', hd.body.status === 'APPROVED', hd.body.status);
     await step(s, 'F-06', 'REQ-04', 'Cuti haid 2 hari lagi di bulan yang sama (total 3): ditolak', 'POST', '/api/v1/leave-requests', T.sandy, { leaveType: 'MENSTRUAL', startDate: '2026-11-17', endDate: '2026-11-18', reason: 'Haid' }, 422);
-    await step(s, 'F-07', 'REQ-04', 'Cuti hamil/melahirkan lebih dari 3 bulan: ditolak', 'POST', '/api/v1/leave-requests', T.sandy, { leaveType: 'MATERNITY', startDate: '2026-11-30', endDate: '2027-03-15', reason: 'Melahirkan', attachmentIds: [LAMPIRAN] }, 422);
+    await step(s, 'F-07', 'REQ-04', 'Cuti hamil/melahirkan lebih dari 3 bulan: ditolak', 'POST', '/api/v1/leave-requests', T.sandy, { leaveType: 'MATERNITY', startDate: '2026-11-30', endDate: '2027-03-15', reason: 'Melahirkan', attachmentIds: [surat2.body.attachmentId] }, 422);
     const b2 = await step(s, 'F-08', 'REQ-04', 'Saldo tahunan setelah cuti khusus', 'GET', `/api/v1/leave-balances/${SANDY}?year=2026`, T.sandy, null, 200);
     check('F-09', 'REQ-04', 'Cuti khusus tidak memotong saldo tahunan (tetap 10)', b2.body.remainingDays === 10, b2.body.remainingDays);
 

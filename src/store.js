@@ -41,6 +41,18 @@ CREATE TABLE IF NOT EXISTS leave_attachments (
   position INTEGER NOT NULL,
   PRIMARY KEY (leave_request_id, attachment_id)
 );
+-- Isi berkas lampiran (API-K04-06, TP12-04). Tidak termasuk tabel yang ditulis ulang setiap perubahan:
+-- berkas hanya ditambah saat diunggah, lalu dibaca saat dibuka.
+CREATE TABLE IF NOT EXISTS leave_attachment_files (
+  attachment_id TEXT PRIMARY KEY,
+  employee_id TEXT NOT NULL,
+  uploader_user_id TEXT,
+  file_name TEXT NOT NULL,
+  file_type TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  content BLOB NOT NULL,
+  uploaded_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS leave_approvals (
   approval_id TEXT PRIMARY KEY,
   leave_request_id TEXT NOT NULL REFERENCES leave_requests(leave_request_id),
@@ -108,6 +120,7 @@ function openStore(file = ':memory:') {
     ledger: db.prepare('INSERT INTO balance_ledgers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
     notification: db.prepare('INSERT INTO leave_notifications VALUES (?, ?, ?, ?, ?, ?)'),
     audit: db.prepare('INSERT INTO audit_events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
+    file: db.prepare('INSERT INTO leave_attachment_files VALUES (?, ?, ?, ?, ?, ?, ?, ?)'),
     meta: db.prepare('INSERT OR REPLACE INTO meta VALUES (?, ?)'),
   };
 
@@ -169,12 +182,16 @@ function openStore(file = ':memory:') {
     for (const n of state.notifications) ins.notification.run(n.notificationId, n.recipientUserId, n.leaveRequestId ?? null, n.type, n.readAt ?? null, n.createdAt);
   }
 
+  const insertFile = (f) => ins.file.run(f.attachmentId, f.employeeId, f.uploaderUserId ?? null, f.fileName, f.fileType, f.sizeBytes, f.content, f.uploadedAt);
+
   // Menyimpan data bisnis dan catatan audit dalam SATU transaksi.
   // failAudit (simulasi AU-05) membuat penulisan audit gagal setelah data bisnis ditulis, sehingga ROLLBACK benar-benar diuji.
-  function save(state, events = [], { failAudit = false } = {}) {
+  // files: berkas lampiran baru (TP12-04) yang ikut disimpan dalam transaksi yang sama.
+  function save(state, events = [], { failAudit = false, files = [] } = {}) {
     db.exec('BEGIN IMMEDIATE');
     try {
       writeBusiness(state);
+      for (const f of files) insertFile(f);
       for (const ev of events) {
         if (failAudit) throw new AuditWriteError('Simulasi kegagalan penulisan audit (AU-05).');
         ins.audit.run(ev.eventId, ev.occurredAt, ev.actorUserId ?? null, ev.actorRole, ev.action, ev.objectType, ev.objectId,
@@ -189,10 +206,11 @@ function openStore(file = ':memory:') {
     }
   }
 
-  function seedWith(state, seededAt) {
+  function seedWith(state, seededAt, files = []) {
     db.exec('BEGIN IMMEDIATE');
     try {
       writeBusiness(state);
+      for (const f of files) insertFile(f);
       ins.meta.run('seeded_at', seededAt);
       ins.meta.run('schema_version', '1');
       db.exec('COMMIT');
@@ -228,9 +246,17 @@ function openStore(file = ':memory:') {
     db.close();
   };
 
+  // Data lampiran tanpa isi berkas, untuk pemeriksaan kepemilikan dan nama berkas di detail pengajuan.
+  const listAttachmentMeta = () => db.prepare('SELECT attachment_id, employee_id, uploader_user_id, file_name, file_type, size_bytes, uploaded_at FROM leave_attachment_files').all()
+    .map((f) => ({ attachmentId: f.attachment_id, employeeId: f.employee_id, uploaderUserId: f.uploader_user_id, fileName: f.file_name, fileType: f.file_type, sizeBytes: f.size_bytes, uploadedAt: f.uploaded_at }));
+  const readAttachmentContent = (id) => {
+    const row = db.prepare('SELECT content FROM leave_attachment_files WHERE attachment_id = ?').get(id);
+    return row ? Buffer.from(row.content) : null;
+  };
+
   const latestAuditTime = () => db.prepare('SELECT MAX(occurred_at) AS t FROM audit_events').get().t || null;
 
-  return { file, isEmpty, load, save, seedWith, listAudit, latestAuditTime, close };
+  return { file, isEmpty, load, save, seedWith, listAudit, latestAuditTime, listAttachmentMeta, readAttachmentContent, close };
 }
 
 module.exports = { openStore, AuditWriteError };

@@ -3,16 +3,18 @@ import { formatRange } from '../../../lib/format-date'
 import { LEAVE_TYPE_LABEL } from '../../../lib/leave-labels'
 import { shortId } from '../../../lib/short-id'
 import type { LeaveDetail } from '../../../types/leave'
+import { AttachmentLinks } from './attachment-links'
+import type { ReactNode } from 'react'
 
 /** Kartu "Ringkasan pengajuan" di halaman detail. */
 export function LeaveSummaryCard({ request: r }: { request: LeaveDetail }) {
-  const rows: [string, string][] = [
+  const rows: [string, ReactNode][] = [
     ['Pemohon', `${r.employeeName ?? '-'} · ${shortId(r.employeeId)}`],
     ['Jenis cuti', LEAVE_TYPE_LABEL[r.leaveType]],
     ['Tanggal', formatRange(r.startDate, r.endDate)],
     ['Hari kerja', `${r.workingDays} hari`],
     ['Alasan', r.reason],
-    ['Lampiran', r.attachments.length ? r.attachments.map((a) => a.fileName).join(', ') : 'Tidak ada'],
+    ['Lampiran', <AttachmentLinks key="lampiran" attachments={r.attachments} empty="Tidak ada" />],
   ]
   return (
     <Card title="Ringkasan pengajuan">

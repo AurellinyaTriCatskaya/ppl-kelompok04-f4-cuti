@@ -49,6 +49,58 @@ function readBody(req) {
   });
 }
 
+// ---------- lampiran (API-K04-06, TP12-04) ----------
+const MAX_ATTACHMENT_BYTES = 2097152; // 2 MB (Q-13)
+// Jenis berkas ditentukan dari isi awal berkas (magic number), bukan dari nama atau header yang bisa dipalsukan.
+const FILE_SIGNATURES = [
+  { type: 'application/pdf', bytes: [0x25, 0x50, 0x44, 0x46, 0x2d] }, // %PDF-
+  { type: 'image/png', bytes: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+  { type: 'image/jpeg', bytes: [0xff, 0xd8, 0xff] },
+];
+const fileTypeOf = (buf) => FILE_SIGNATURES.find((sig) => sig.bytes.every((b, i) => buf[i] === b))?.type || null;
+
+// Membaca body mentah (untuk multipart). Bila melebihi batas, sisa body tetap dibaca lalu dibuang agar koneksi tidak terputus.
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    let tooLarge = false;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limit) tooLarge = true;
+      else chunks.push(c);
+    });
+    req.on('end', () => (tooLarge ? reject(new ApiError(422, 'ATTACHMENT_TOO_LARGE', 'Ukuran berkas maksimal 2 MB.')) : resolve(Buffer.concat(chunks))));
+    req.on('error', reject);
+  });
+}
+
+// Mengambil bagian "file" dari body multipart/form-data. Mengembalikan null bila field file tidak ada.
+function parseMultipartFile(buf, contentType) {
+  const m = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType || '');
+  if (!/^multipart\/form-data/i.test(contentType || '') || !m) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Kirim berkas sebagai multipart/form-data dengan field file.');
+  }
+  const delimiter = Buffer.from(`--${m[1] || m[2].trim()}`);
+  let pos = buf.indexOf(delimiter);
+  while (pos !== -1) {
+    const start = pos + delimiter.length;
+    if (buf.slice(start, start + 2).toString() === '--') break; // penutup
+    const headerEnd = buf.indexOf('\r\n\r\n', start);
+    if (headerEnd === -1) break;
+    const headers = buf.slice(start, headerEnd).toString('utf8');
+    const next = buf.indexOf(delimiter, headerEnd + 4);
+    if (next === -1) break;
+    const disposition = /content-disposition:[^\r\n]*/i.exec(headers)?.[0] || '';
+    if (/\bname="file"/i.test(disposition)) {
+      const fileName = /filename="([^"]*)"/i.exec(disposition)?.[1] ?? '';
+      return { fileName, data: buf.slice(headerEnd + 4, next - 2) }; // -2: CRLF sebelum pembatas berikutnya
+    }
+    pos = next;
+  }
+  return null;
+}
+
 function createApp(seedFile, options = {}) {
   const seed = JSON.parse(fs.readFileSync(seedFile, 'utf8'));
   const clock = options.clock || createClock(options.demoToday || null);
@@ -64,13 +116,20 @@ function createApp(seedFile, options = {}) {
   // Tanpa options.dataFile (uji otomatis dan skrip demo) basis data dibuat di memori agar setiap uji mulai dari seed yang sama.
   const store = openStore(options.dataFile || ':memory:');
   if (store.isEmpty()) {
-    store.seedWith({ requests: seed.leaveRequests, balances: seed.balances, ledger: seed.ledger, notifications: [] }, new Date().toISOString());
+    // Lampiran contoh di seed (TP12-04): berkasnya dibaca dari folder seed/ dan disimpan bersama data awal.
+    const seedFiles = (seed.attachments || []).map((a) => {
+      const content = fs.readFileSync(path.join(path.dirname(seedFile), a.file));
+      return { ...a, uploaderUserId: null, sizeBytes: content.length, content };
+    });
+    store.seedWith({ requests: seed.leaveRequests, balances: seed.balances, ledger: seed.ledger, notifications: [] }, new Date().toISOString(), seedFiles);
   }
   const loaded = store.load();
   const requests = loaded.requests;
   const balances = loaded.balances;
   const ledger = loaded.ledger;
   const notifications = loaded.notifications;
+  // Data lampiran tanpa isi berkas (kepemilikan, nama, jenis, ukuran). Isi berkas dibaca dari basis data saat dibuka.
+  const attachments = new Map(store.listAttachmentMeta().map((a) => [a.attachmentId, a]));
   const stamps = [store.latestAuditTime(), ...requests.flatMap((r) => [r.createdAt, r.updatedAt, r.cancelledAt, ...r.decisions.map((d) => d.decidedAt)]),
     ...ledger.map((e) => e.createdAt), ...notifications.map((n) => n.createdAt)].filter(Boolean).sort();
   clock.advancePast?.(stamps[stamps.length - 1]);
@@ -174,7 +233,7 @@ function createApp(seedFile, options = {}) {
   const detail = (r) => ({
     ...summary(r),
     reason: r.reason,
-    attachments: r.attachmentIds.map((id) => ({ attachmentId: id, fileName: 'lampiran.pdf' })),
+    attachments: r.attachmentIds.map((id) => ({ attachmentId: id, fileName: attachments.get(id)?.fileName || 'lampiran.pdf' })),
     decisions: r.decisions.map(({ stage, decision, reason, decidedAt }) => ({ stage, decision, reason, decidedAt })),
     cancelledAt: r.cancelledAt,
     updatedAt: r.updatedAt,
@@ -283,6 +342,21 @@ function createApp(seedFile, options = {}) {
     }
   }
 
+  // TP12-04 Lampiran yang dirujuk harus sudah diunggah lewat API-K04-06 oleh karyawan yang sama dan belum dipakai
+  // pengajuan lain. Lampiran yang tidak dikenal atau milik orang lain → 400 VALIDATION_ERROR.
+  function checkAttachmentOwnership(employeeId, attachmentIds, excludeId) {
+    if (new Set(attachmentIds).size !== attachmentIds.length) fail(400, 'VALIDATION_ERROR', 'attachmentIds tidak boleh berisi ID yang sama dua kali.');
+    for (const id of attachmentIds) {
+      const a = attachments.get(id);
+      if (!a || a.employeeId !== employeeId) {
+        fail(400, 'VALIDATION_ERROR', 'Lampiran tidak ditemukan atau bukan milik Anda. Unggah ulang berkasnya.');
+      }
+      if (requests.some((r) => r.leaveRequestId !== excludeId && r.attachmentIds.includes(id))) {
+        fail(400, 'VALIDATION_ERROR', 'Lampiran ini sudah dipakai di pengajuan lain. Unggah berkas baru.');
+      }
+    }
+  }
+
   // ALUR-4 Aturan cuti (inti backend). Cuti tahunan: masa kerja 12 bulan (Q-01) → 422 NOT_ELIGIBLE;
   // paling lambat 7 hari kerja sebelum mulai (Q-05) → 422 DEADLINE_H7; saldo tersedia = sisa - pending → 422 INSUFFICIENT_BALANCE.
   // Semua jenis: tanggal bertumpuk dengan pengajuan lain → 409 DATE_OVERLAP. Hari kerja tidak menghitung Sabtu, Minggu, dan hari libur.
@@ -290,6 +364,7 @@ function createApp(seedFile, options = {}) {
   function checkRules(emp, f, excludeId = null) {
     const { leaveType, startDate, endDate } = f;
     const attachmentIds = f.attachmentIds ?? [];
+    checkAttachmentOwnership(emp.employeeId, attachmentIds, excludeId);
     const today = clock.today();
     const wd = workingDays(startDate, endDate);
     if (wd < 1) fail(400, 'VALIDATION_ERROR', 'Rentang tanggal tidak memuat hari kerja.');
@@ -595,6 +670,49 @@ function createApp(seedFile, options = {}) {
     return [200, { year, alreadyProcessed: false, processedEmployees: targets.length, expiredDaysTotal, executedAt }];
   }
 
+  // ---------- API-K04-06: unggah dan buka lampiran (TP12-04) ----------
+  // ALUR-6b Unggah lampiran: karyawan mengunggah PDF/JPG/PNG maksimal 2 MB sebelum mengirim pengajuan.
+  // Jenis berkas dicek dari isinya. Berkas disimpan di basis data bersama catatan audit dalam satu transaksi.
+  function uploadAttachment(account, req, raw) {
+    if (!account.employeeId) forbid('Hanya karyawan yang dapat mengunggah lampiran cuti.');
+    const part = parseMultipartFile(raw, req.headers['content-type']);
+    if (!part || part.data.length === 0) fail(400, 'VALIDATION_ERROR', 'Berkas tidak dikirim. Pilih berkas PDF, JPG, atau PNG.');
+    if (part.data.length > MAX_ATTACHMENT_BYTES) fail(422, 'ATTACHMENT_TOO_LARGE', 'Ukuran berkas maksimal 2 MB.');
+    const fileType = fileTypeOf(part.data);
+    if (!fileType) fail(422, 'ATTACHMENT_TYPE_NOT_ALLOWED', 'Format berkas harus PDF, JPG, atau PNG.');
+    // Nama berkas hanya untuk ditampilkan: ambil nama tanpa folder, buang karakter kontrol, maksimal 255 karakter.
+    const fileName = (part.fileName.split(/[\\/]/).pop() || 'lampiran').replace(/[\u0000-\u001f\u007f"]/g, '').slice(0, 255) || 'lampiran';
+    const meta = { attachmentId: newId(), employeeId: account.employeeId, uploaderUserId: account.userId, fileName, fileType, sizeBytes: part.data.length, uploadedAt: clock.nowIso() };
+    ctx.files.push({ ...meta, content: part.data });
+    ctx.afterCommit.push(() => attachments.set(meta.attachmentId, meta));
+    ctx.events.push({
+      eventId: newId(), occurredAt: meta.uploadedAt, actorUserId: account.userId, actorRole: account.role, action: 'LEAVE_ATTACHMENT_UPLOADED',
+      objectType: 'LEAVE_ATTACHMENT', objectId: meta.attachmentId, before: null,
+      after: { fileName, fileType, sizeBytes: meta.sizeBytes }, result: 'SUCCESS', reason: null, requestId: ctx.requestId, serviceVersion: SERVICE_VERSION,
+    });
+    return [201, { attachmentId: meta.attachmentId, fileName, fileType, sizeBytes: meta.sizeBytes, uploadedAt: meta.uploadedAt }];
+  }
+
+  // ALUR-6c Buka lampiran (Q-13): pemilik dan HR selalu boleh; COO/CEO hanya lampiran pengajuan yang boleh mereka lihat
+  // (aturan ALUR-HAK). Peran lain 403. Setiap pembukaan dicatat di audit (LEAVE_ATTACHMENT_OPENED).
+  function openAttachment(account, id) {
+    const a = UUID_V7.test(id) ? attachments.get(id) : null;
+    if (!a) fail(404, 'ATTACHMENT_NOT_FOUND', 'Lampiran tidak ditemukan.');
+    const linked = requests.find((r) => r.attachmentIds.includes(id));
+    const allowed = account.role === 'HR' || (account.employeeId && account.employeeId === a.employeeId)
+      || (['COO', 'CEO'].includes(account.role) && linked && canRead(account, linked));
+    if (!allowed) forbid('Anda tidak memiliki akses ke lampiran ini.');
+    const content = store.readAttachmentContent(id);
+    if (!content) fail(404, 'ATTACHMENT_NOT_FOUND', 'Lampiran tidak ditemukan.');
+    ctx.events.push({
+      eventId: newId(), occurredAt: clock.nowIso(), actorUserId: account.userId, actorRole: account.role, action: 'LEAVE_ATTACHMENT_OPENED',
+      objectType: 'LEAVE_ATTACHMENT', objectId: id, before: null,
+      after: { fileName: a.fileName, leaveRequestId: linked ? linked.leaveRequestId : null }, result: 'SUCCESS', reason: null,
+      requestId: ctx.requestId, serviceVersion: SERVICE_VERSION,
+    });
+    return [200, { binary: true, contentType: a.fileType, fileName: a.fileName, body: content }];
+  }
+
   // ---------- API-K04-10 ----------
   function listNotifications(account, url) {
     const unreadOnly = url.searchParams.get('unreadOnly') === 'true';
@@ -629,6 +747,8 @@ function createApp(seedFile, options = {}) {
     ['POST', /^\/api\/v1\/leave-notifications\/([^/]+)\/read$/, (a, m) => markNotificationRead(a, m[1])],
     ['GET', /^\/api\/v1\/audit-events$/, (a, m, url) => listAuditEvents(a, url)],
     ['POST', /^\/api\/v1\/leave-balance-expiry-runs$/, (a, m, url, body) => runBalanceExpiry(a, body)],
+    ['POST', /^\/api\/v1\/leave-attachments$/, (a, m, url, body, req) => uploadAttachment(a, req, body), { raw: true }],
+    ['GET', /^\/api\/v1\/leave-attachments\/([^/]+)$/, (a, m) => openAttachment(a, m[1])],
   ];
 
   function send(res, status, body, requestId) {
@@ -660,11 +780,13 @@ function createApp(seedFile, options = {}) {
     // JWT dari login Kelompok 1 diteruskan ke F-2; token uji seed dan token layanan tidak diteruskan.
     const userJwt = authenticator.mode === 'f1' && !String(account.role).startsWith('SERVICE_')
       ? (req.headers.authorization || '').replace(/^Bearer /, '') : null;
-    const body = ['POST', 'PATCH'].includes(req.method) ? await readBody(req) : undefined;
+    let body;
+    if (route[3]?.raw) body = await readRaw(req, MAX_ATTACHMENT_BYTES + 64 * 1024); // lampiran: body mentah multipart
+    else if (['POST', 'PATCH'].includes(req.method)) body = await readBody(req);
     return serial(async () => {
       const before = snapshot();
       const beforeJson = JSON.stringify(before);
-      ctx = { requestId, actor: null, events: [], userJwt };
+      ctx = { requestId, actor: null, events: [], userJwt, files: [], afterCommit: [] };
       try {
         expireDue();
         ctx.actor = account;
@@ -672,13 +794,14 @@ function createApp(seedFile, options = {}) {
         // ALUR-TRANSAKSI Perubahan data dan auditnya disimpan bersama; bila gagal, memori dan basis data kembali ke kondisi awal.
         if (ctx.events.length || JSON.stringify({ requests, balances, ledger, notifications }) !== beforeJson) {
           try {
-            store.save({ requests, balances, ledger, notifications }, ctx.events, { failAudit: auditFails() });
+            store.save({ requests, balances, ledger, notifications }, ctx.events, { failAudit: auditFails(), files: ctx.files });
           } catch (err) {
             restore(before);
             if (err instanceof AuditWriteError) fail(500, 'AUDIT_WRITE_FAILED', 'Perubahan dibatalkan karena jejak audit gagal disimpan. Tidak ada data yang berubah, silakan coba lagi.');
             throw err;
           }
         }
+        for (const fn of ctx.afterCommit) fn();
         return result;
       } catch (err) {
         // Penolakan (4xx) terjadi sebelum data ditulis, tetapi expireDue mungkin sudah mengubah memori: pulihkan juga.
@@ -706,6 +829,14 @@ function createApp(seedFile, options = {}) {
         return res.end(fs.readFileSync(OPENAPI_FILE));
       }
       const [status, payload] = await handleApi(req, url, requestId);
+      if (payload && payload.binary) {
+        res.writeHead(status, {
+          'Content-Type': payload.contentType, 'Content-Length': payload.body.length, 'X-Request-Id': requestId,
+          'Content-Disposition': `inline; filename="${payload.fileName.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(payload.fileName)}`,
+          'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-store',
+        });
+        return res.end(payload.body);
+      }
       return send(res, status, payload, requestId);
     } catch (err) {
       // ALUR-GALAT Semua galat dikirim dengan bentuk yang sama { code, message } sesuai kontrak, beserta header X-Request-Id.

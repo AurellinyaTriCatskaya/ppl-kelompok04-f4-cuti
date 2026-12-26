@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { FieldLabel } from '../../atoms/field-label'
 import { FileList } from '../../molecules/file-list'
 import { UploadZone } from '../../molecules/upload-zone'
 import { formatSize } from '../../../lib/format-date'
-import { uuidv7 } from '../../../lib/uuid'
+import { uploadLeaveAttachment } from '../../../lib/leave-api'
 import { ATTACHMENT_ACCEPT, ATTACHMENT_HINT, checkAttachment } from './attachment-rules'
 import type { FormAttachment } from './form-values'
 
@@ -17,10 +18,20 @@ type AttachmentFieldProps = {
 
 /** Lampiran wajib cuti sakit dan melahirkan. Berkas yang ditolak dilaporkan lewat onReject. */
 export function AttachmentField({ label, attachments, onChange, onReject, disabled, error }: AttachmentFieldProps) {
-  // Layanan v1.1.0 belum mengimplementasikan POST /api/v1/leave-attachments, jadi attachmentId
-  // dibuat di peramban (UUID v7). Ganti dengan unggahan sungguhan setelah endpoint tersedia.
-  function add(file: File) {
-    onChange([...attachments, { attachmentId: uuidv7(), fileName: file.name, sizeBytes: file.size }])
+  const [uploading, setUploading] = useState<string | null>(null)
+
+  // Berkas langsung diunggah ke layanan (API-K04-06); attachmentId dari layanan yang dipakai saat mengirim pengajuan.
+  // Layanan memeriksa ulang jenis berkas dari isinya, jadi penolakan dari layanan juga diteruskan ke onReject.
+  async function add(file: File) {
+    setUploading(file.name)
+    try {
+      const up = await uploadLeaveAttachment(file)
+      onChange([...attachments, { attachmentId: up.attachmentId, fileName: up.fileName, sizeBytes: up.sizeBytes }])
+    } catch (err) {
+      onReject(err instanceof Error ? err.message : 'Berkas gagal diunggah. Coba lagi.')
+    } finally {
+      setUploading(null)
+    }
   }
 
   const files = attachments.map((a) => ({
@@ -36,17 +47,17 @@ export function AttachmentField({ label, attachments, onChange, onReject, disabl
       </FieldLabel>
       <UploadZone
         accept={ATTACHMENT_ACCEPT}
-        hint={ATTACHMENT_HINT}
+        hint={uploading ? `Mengunggah ${uploading}...` : ATTACHMENT_HINT}
         check={checkAttachment}
         onFile={add}
         onReject={onReject}
-        disabled={disabled}
+        disabled={disabled || uploading !== null}
         error={error}
         labelledBy="attachment-label"
       />
       <FileList
         files={files}
-        onRemove={disabled ? undefined : (id) => onChange(attachments.filter((a) => a.attachmentId !== id))}
+        onRemove={disabled || uploading ? undefined : (id) => onChange(attachments.filter((a) => a.attachmentId !== id))}
       />
     </div>
   )

@@ -157,9 +157,10 @@ test('cuti sakit wajib lampiran; susulan lebih dari 3 hari kerja ditolak', async
   t.after(s.close);
   const noAtt = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan', { leaveType: 'SICK', startDate: '2026-10-19', endDate: '2026-10-19', reason: 'Demam' });
   assert.equal(noAtt.body.code, 'ATTACHMENT_REQUIRED');
-  const late = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan', { leaveType: 'SICK', startDate: '2026-10-08', endDate: '2026-10-09', reason: 'Demam', attachmentIds: ['0192f1e6-5a71-7c80-8d9e-1f2a3b4c5d6e'] });
+  const surat = (await s.upload('token-uji-karyawan')).body.attachmentId;
+  const late = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan', { leaveType: 'SICK', startDate: '2026-10-08', endDate: '2026-10-09', reason: 'Demam', attachmentIds: [surat] });
   assert.equal(late.body.code, 'SICK_BACKDATE_LIMIT');
-  const ok = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan', { leaveType: 'SICK', startDate: '2026-10-15', endDate: '2026-10-16', reason: 'Demam', attachmentIds: ['0192f1e6-5a71-7c80-8d9e-1f2a3b4c5d6e'] });
+  const ok = await s.call('POST', '/api/v1/leave-requests', 'token-uji-karyawan', { leaveType: 'SICK', startDate: '2026-10-15', endDate: '2026-10-16', reason: 'Demam', attachmentIds: [surat] });
   assert.equal(ok.status, 201);
   assert.equal(ok.body.status, 'PENDING_COO');
 });

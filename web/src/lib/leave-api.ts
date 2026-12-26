@@ -1,6 +1,7 @@
 // Operasi API F-4 yang dipakai antarmuka. ID kontrak (API-K04-xx) mengikuti openapi/openapi.yaml.
-import { callApi } from './api'
+import { callApi, fetchBlob, uploadFile } from './api'
 import type {
+  AttachmentUploaded,
   CancelResult,
   CreateLeavePayload,
   DecisionPayload,
@@ -73,4 +74,25 @@ export function decideLeaveRequest(id: string, payload: DecisionPayload) {
 
 export function cancelLeaveRequest(id: string) {
   return callApi<CancelResult>(`/api/v1/leave-requests/${enc(id)}/cancel`, { method: 'POST' })
+}
+
+// API-K04-06: unggah lampiran (surat dokter atau surat bidan). attachmentId lalu dikirim saat membuat pengajuan.
+export function uploadLeaveAttachment(file: File) {
+  return uploadFile<AttachmentUploaded>('/api/v1/leave-attachments', file)
+}
+
+// API-K04-06: buka lampiran di tab baru. Hanya pemilik, COO/CEO pada tahapnya, dan HR yang diizinkan layanan.
+export async function openLeaveAttachment(attachmentId: string) {
+  // Tab dibuka lebih dulu (masih dalam klik pengguna) agar tidak diblokir peramban, lalu diisi setelah berkas diterima.
+  const tab = window.open('', '_blank')
+  try {
+    const blob = await fetchBlob(`/api/v1/leave-attachments/${enc(attachmentId)}`)
+    const url = URL.createObjectURL(blob)
+    if (tab) tab.location.href = url
+    else window.location.assign(url)
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (err) {
+    tab?.close()
+    throw err
+  }
 }

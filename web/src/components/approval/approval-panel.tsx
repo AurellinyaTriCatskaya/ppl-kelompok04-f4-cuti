@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Badge } from '../atoms/badge'
 import { Button } from '../atoms/button'
 import { FieldError } from '../atoms/field-error'
@@ -10,10 +11,11 @@ import { shortId } from '../../lib/short-id'
 import { LEAVE_TYPE_LABEL, STATUS_LABEL, STATUS_TONE } from '../../lib/leave-labels'
 import { useAsync } from '../../lib/use-async'
 import type { LeaveBalance, LeaveDetail } from '../../types/leave'
+import { AttachmentLinks } from '../leave/detail/attachment-links'
 import { DecisionConfirmModal } from './decision-confirm-modal'
 import { useApprovalDecision } from './use-approval-decision'
 
-const Box = ({ children }: { children: string }) => (
+const Box = ({ children }: { children: ReactNode }) => (
   <p className="min-h-control rounded-lg bg-field px-4 py-2.5 text-sm break-words text-ink">{children}</p>
 )
 
@@ -63,7 +65,9 @@ export function ApprovalPanel({ request: r, onDecided }: { request: LeaveDetail;
         </div>
         <div>
           <FieldLabel>Lampiran</FieldLabel>
-          <Box>{r.attachments.length ? r.attachments.map((a) => a.fileName).join(', ') : 'Tidak ada lampiran'}</Box>
+          <Box>
+            <AttachmentLinks attachments={r.attachments} empty="Tidak ada lampiran" />
+          </Box>
         </div>
       </div>
       <div className="mt-5">

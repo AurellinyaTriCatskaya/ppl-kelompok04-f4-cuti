@@ -12,7 +12,6 @@ const ROOT = path.join(__dirname, '..');
 const DATA_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'f4-p9-')), 'f4-cuti.db');
 const T = { nadia: 'token-uji-karyawan', sinta: 'token-uji-karyawan-2', coo: 'token-uji-coo', ceo: 'token-uji-ceo', hr: 'token-uji-hr', f5: 'token-uji-f5' };
 const NADIA_PENDING = '0192f1b2-3c4d-7e5f-9a6b-7c8d9e0f1a2b';
-const ATT = ['0192f1e0-1111-7222-8333-444455556666'];
 const lines = [];
 const responses = [];
 const sum = { sesuai: 0, tidak: 0 };
@@ -167,7 +166,14 @@ async function main() {
     a6.body.items.filter((e) => e.action === 'LEAVE_APPROVED_COO').length === 1 && a6.body.items[0].requestId === 'P9-AU05-PULIH', a6.body.items.map((e) => `${e.action} ${e.requestId}`));
 
   bar('T-08 / BUG-04 Batas cuti hamil/melahirkan 3 bulan (Q-09)');
-  const mat = (endDate) => ({ leaveType: 'MATERNITY', startDate: '2027-01-04', endDate, reason: 'Cuti melahirkan', attachmentIds: ATT });
+  // Sejak TP12-04 lampiran diunggah dulu lewat API-K04-06 (sebelumnya ID lampiran fiktif).
+  const form = new FormData();
+  form.append('file', new Blob([Buffer.from('%PDF-1.4\n%%EOF\n')], { type: 'application/pdf' }), 'surat-bidan.pdf');
+  const up = await fetch(`${base}/api/v1/leave-attachments`, { method: 'POST', headers: { Authorization: `Bearer ${T.sinta}` }, body: form });
+  const att = (await up.json()).attachmentId;
+  log(`[T08-0] Unggah surat bidan lewat POST /api/v1/leave-attachments → HTTP ${up.status}`);
+  log();
+  const mat = (endDate) => ({ leaveType: 'MATERNITY', startDate: '2027-01-04', endDate, reason: 'Cuti melahirkan', attachmentIds: [att] });
   await call('T08-a', 'Satu tahun (kasus temuan UTS)', 'POST', '/api/v1/leave-requests', T.sinta, mat('2027-12-31'), 422);
   await call('T08-b', 'Lebih satu hari dari 3 bulan', 'POST', '/api/v1/leave-requests', T.sinta, mat('2027-04-04'), 422);
   await call('T08-c', 'Tepat 3 bulan (4 Jan s.d. 3 Apr 2027)', 'POST', '/api/v1/leave-requests', T.sinta, mat('2027-04-03'), 201);
