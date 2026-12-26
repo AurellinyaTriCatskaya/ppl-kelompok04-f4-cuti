@@ -106,6 +106,21 @@ Skrip menjalankan layanan dari seed, lalu memanggil API secara berurutan:
 
 Hasilnya tercetak di terminal dan tersimpan di `bukti/demo-log.txt`.
 
+## Saldo hangus 31 Desember (API-K04-08)
+
+Sisa saldo cuti tahunan hangus pada 31 Desember tanpa carry over (Q-04), lalu saldo tahun berikutnya
+12 hari diberikan (Q-03). Proses dipicu HR; untuk demo dipakai tanggal simulasi:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/leave-balance-expiry-runs \
+  -H "Authorization: Bearer token-uji-hr" -H "Content-Type: application/json" \
+  -d '{"year":2026,"simulatedDate":"2026-12-31"}'
+```
+
+Hasilnya `processedEmployees` dan `expiredDaysTotal`; riwayat saldo setiap karyawan memuat entri `EXPIRE`
+(tahun 2026) dan `GRANT` (tahun 2027). Proses kedua untuk tahun yang sama dibalas `alreadyProcessed: true`
+tanpa mengubah saldo. Tanggal sebelum 31 Desember ditolak 400, peran selain HR ditolak 403.
+
 ## Integrasi API referensi karyawan Kelompok 2 (pertemuan 6)
 
 Secara bawaan data karyawan dibaca dari mock `seed/seed.json`. Untuk memakai API Kelompok 2

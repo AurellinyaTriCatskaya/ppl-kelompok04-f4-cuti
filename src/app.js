@@ -541,6 +541,60 @@ function createApp(seedFile, options = {}) {
     return [200, { items }];
   }
 
+  // ---------- API-K04-08: saldo hangus tahunan (TP12-02) ----------
+  // ALUR-9b Saldo hangus 31 Desember (Q-04): sisa saldo cuti tahunan tahun itu dihanguskan tanpa carry over dan tanpa
+  // diuangkan (entri EXPIRE), lalu karyawan yang punya saldo tahun itu diberi saldo tahun berikutnya 12 hari (entri GRANT, Q-03)
+  // bila belum ada. Hanya HR (pemicu demo dan pengganti penjadwal); peran lain 403. Proses untuk tahun yang sama tidak
+  // dijalankan dua kali: tandanya catatan audit LEAVE_BALANCE_EXPIRED dengan year yang sama, atau entri EXPIRE tahun itu.
+  function runBalanceExpiry(account, body) {
+    if (account.role !== 'HR') forbid('Proses saldo hangus hanya dapat dijalankan oleh HR.');
+    const { year, simulatedDate } = body || {};
+    if (!Number.isInteger(year) || year < 2000 || year > 2100) fail(400, 'VALIDATION_ERROR', 'year harus bilangan bulat 2000-2100.');
+    if (simulatedDate !== undefined && simulatedDate !== null && !D.isValidDate(simulatedDate)) {
+      fail(400, 'VALIDATION_ERROR', 'simulatedDate harus berformat YYYY-MM-DD.');
+    }
+    const runDate = simulatedDate || clock.today();
+    if (runDate < `${year}-12-31`) {
+      fail(400, 'VALIDATION_ERROR', `Saldo tahun ${year} baru dapat dihanguskan pada atau setelah ${year}-12-31.`);
+    }
+    const previous = store.listAudit({ action: 'LEAVE_BALANCE_EXPIRED', limit: 200 }).find((e) => e.after && e.after.year === year);
+    const expiredBefore = ledger.find((e) => e.year === year && e.entryType === 'EXPIRE');
+    if (previous || expiredBefore) {
+      return [200, {
+        year, alreadyProcessed: true, processedEmployees: 0, expiredDaysTotal: 0,
+        executedAt: previous ? previous.occurredAt : expiredBefore.createdAt,
+      }];
+    }
+    const executedAt = clock.nowIso();
+    const targets = balances.filter((b) => b.year === year);
+    const remainingBefore = targets.reduce((s, b) => s + b.remainingDays, 0);
+    let expiredDaysTotal = 0;
+    let granted = 0;
+    for (const b of targets) {
+      if (b.remainingDays > 0) {
+        const days = b.remainingDays;
+        b.remainingDays = 0;
+        expiredDaysTotal += days;
+        ledger.push({ entryId: newId(), employeeId: b.employeeId, year, leaveRequestId: null, entryType: 'EXPIRE', changeDays: -days, reason: null, actorUserId: null, createdAt: executedAt });
+      }
+      if (!getBalance(b.employeeId, year + 1)) {
+        const days = policy.ANNUAL_ENTITLEMENT_DAYS;
+        balances.push({ balanceId: newId(), employeeId: b.employeeId, year: year + 1, entitlementDays: days, usedDays: 0, remainingDays: days });
+        ledger.push({ entryId: newId(), employeeId: b.employeeId, year: year + 1, leaveRequestId: null, entryType: 'GRANT', changeDays: days, reason: null, actorUserId: null, createdAt: executedAt });
+        granted += 1;
+      }
+    }
+    ctx.events.push({
+      eventId: newId(), occurredAt: executedAt, actorUserId: account.userId, actorRole: account.role, action: 'LEAVE_BALANCE_EXPIRED',
+      objectType: 'LEAVE_BALANCE_EXPIRY_RUN', objectId: newId(),
+      before: { year, processedEmployees: targets.length, remainingDaysTotal: remainingBefore },
+      after: { year, processedEmployees: targets.length, expiredDaysTotal, grantedYear: year + 1, grantedEmployees: granted },
+      result: 'SUCCESS', reason: `Saldo hangus 31 Desember ${year} (Q-04)${simulatedDate ? `, tanggal simulasi ${simulatedDate}` : ''}.`,
+      requestId: ctx.requestId, serviceVersion: SERVICE_VERSION,
+    });
+    return [200, { year, alreadyProcessed: false, processedEmployees: targets.length, expiredDaysTotal, executedAt }];
+  }
+
   // ---------- API-K04-10 ----------
   function listNotifications(account, url) {
     const unreadOnly = url.searchParams.get('unreadOnly') === 'true';
@@ -574,6 +628,7 @@ function createApp(seedFile, options = {}) {
     ['GET', /^\/api\/v1\/leave-notifications$/, (a, m, url) => listNotifications(a, url)],
     ['POST', /^\/api\/v1\/leave-notifications\/([^/]+)\/read$/, (a, m) => markNotificationRead(a, m[1])],
     ['GET', /^\/api\/v1\/audit-events$/, (a, m, url) => listAuditEvents(a, url)],
+    ['POST', /^\/api\/v1\/leave-balance-expiry-runs$/, (a, m, url, body) => runBalanceExpiry(a, body)],
   ];
 
   function send(res, status, body, requestId) {

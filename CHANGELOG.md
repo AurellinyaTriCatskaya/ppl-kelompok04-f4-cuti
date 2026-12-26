@@ -3,6 +3,21 @@
 Kontrak: `openapi/openapi.yaml`. Versi 1.0.0 dibekukan untuk asesmen tengah semester; setiap perubahan
 setelah versi ini dicatat di berkas ini beserta alasan dan pihak yang menyetujui.
 
+## Belum dirilis, saldo hangus API-K04-08 (TP12-02, minggu 13)
+
+API-K04-08 `POST /api/v1/leave-balance-expiry-runs` yang sudah ada di kontrak kini diimplementasikan:
+
+- Sisa saldo cuti tahunan tahun tersebut dihanguskan (entri `EXPIRE`, `remainingDays` menjadi 0) dan karyawan yang
+  memiliki saldo tahun itu diberi saldo tahun berikutnya 12 hari (entri `GRANT`) bila belum ada.
+- Hanya HR yang boleh memicu (pengganti penjadwal sampai peran F-1 ditetapkan); peran lain 403. Tanggal proses
+  (`simulatedDate` atau tanggal berjalan) harus pada atau setelah 31 Desember, selain itu 400.
+- Proses kedua untuk tahun yang sama dibalas `alreadyProcessed: true` tanpa mengubah saldo, juga setelah layanan
+  dijalankan ulang.
+- Penambahan kontrak (tidak memecah konsumen): audit mencatat aksi `LEAVE_BALANCE_EXPIRED` dengan objectType baru
+  `LEAVE_BALANCE_EXPIRY_RUN`; `AuditState` menambah field ringkasan proses (year, processedEmployees,
+  remainingDaysTotal, expiredDaysTotal, grantedYear, grantedEmployees). Nomor versi kontrak dinaikkan saat rilis.
+- Uji: `test/expiry.test.js` (npm test 53/53).
+
 ## Belum dirilis, perbaikan TP12-01 (minggu 12)
 
 Tanpa perubahan kontrak API. Sejak F-2 5930c61, ID yang bukan UUID (misalnya akun uji `EMP-005`) dibalas F-2 dengan 400.
