@@ -805,6 +805,12 @@ paths:
         Untuk demo, proses dapat dipicu dengan tanggal simulasi. Proses untuk tahun yang sama
         tidak memotong atau menambah saldo dua kali. Karyawan biasa ditolak (403).
         Nama peran untuk penjadwal dan akun uji demo mengikuti F-1 (terbuka).
+
+        Implementasi (TP12-02): hanya HR yang boleh memicu (pengganti penjadwal sampai peran F-1 ditetapkan);
+        EMPLOYEE, COO, CEO, dan layanan lain 403. Tanggal proses (simulatedDate, atau tanggal berjalan bila
+        kosong) harus pada atau setelah 31 Desember tahun tersebut, selain itu 400. Sisa saldo dicatat sebagai
+        entri EXPIRE; saldo tahun berikutnya diberikan (GRANT 12 hari) kepada karyawan yang memiliki saldo
+        tahun tersebut bila belum ada. Setiap proses dicatat di audit dengan aksi LEAVE_BALANCE_EXPIRED.
       requestBody:
         required: true
         content:
@@ -914,7 +920,8 @@ paths:
         Mengembalikan catatan audit perubahan penting, urut occurredAt terbaru. Hanya HR, COO, dan CEO;
         peran lain 403. Catatan hanya ditambah oleh layanan dan tidak dapat diubah atau dihapus lewat API.
         Aksi yang dicatat: LEAVE_DRAFT_CREATED, LEAVE_DRAFT_UPDATED, LEAVE_SUBMITTED, LEAVE_AUTO_APPROVED,
-        LEAVE_APPROVED_COO, LEAVE_APPROVED_CEO, LEAVE_REJECTED_COO, LEAVE_REJECTED_CEO, LEAVE_CANCELLED, LEAVE_EXPIRED.
+        LEAVE_APPROVED_COO, LEAVE_APPROVED_CEO, LEAVE_REJECTED_COO, LEAVE_REJECTED_CEO, LEAVE_CANCELLED, LEAVE_EXPIRED,
+        dan LEAVE_BALANCE_EXPIRED (proses saldo hangus API-K04-08, objectType LEAVE_BALANCE_EXPIRY_RUN).
         Tindakan yang ditolak (4xx) tidak mengubah data dan tidak dicatat sebagai keberhasilan.
         Konsumen: UI F-4 (riwayat audit pada detail pengajuan).
       parameters:
@@ -1625,7 +1632,8 @@ components:
           type: string
         objectType:
           type: string
-          enum: [LEAVE_REQUEST]
+          enum: [LEAVE_REQUEST, LEAVE_BALANCE_EXPIRY_RUN]
+          description: LEAVE_BALANCE_EXPIRY_RUN untuk proses saldo hangus; objectId-nya ID proses tersebut.
         objectId:
           $ref: '#/components/schemas/Uuid7'
         before:
@@ -1650,7 +1658,10 @@ components:
           example: 1.3.0
     AuditState:
       type: object
-      description: Nilai pengajuan dan saldo pemohon pada saat itu. remainingDays dan usedDays hanya untuk ANNUAL.
+      description: |
+        Nilai pengajuan dan saldo pemohon pada saat itu. remainingDays dan usedDays hanya untuk ANNUAL.
+        Untuk LEAVE_BALANCE_EXPIRED berisi ringkasan proses: year, processedEmployees, remainingDaysTotal (before),
+        expiredDaysTotal, grantedYear, dan grantedEmployees (after).
       properties:
         status:
           $ref: '#/components/schemas/LeaveStatus'
@@ -1675,6 +1686,19 @@ components:
           type: string
           nullable: true
           description: entryId riwayat saldo yang dibuat oleh tindakan ini, bila ada.
+        year:
+          type: integer
+          description: Tahun saldo yang diproses (LEAVE_BALANCE_EXPIRED).
+        processedEmployees:
+          type: integer
+        remainingDaysTotal:
+          type: integer
+        expiredDaysTotal:
+          type: integer
+        grantedYear:
+          type: integer
+        grantedEmployees:
+          type: integer
     AuditEventList:
       type: object
       required: [items]
